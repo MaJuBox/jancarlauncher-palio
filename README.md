@@ -17,6 +17,19 @@
 
 ---
 
+## Mya Car MULTIMARCAS (novo)
+
+Este repositório agora é o **Mya Car MULTIMARCAS**: uma central multimídia automotiva **multimarcas**, com seleção de veículos em 3D, personalização e diagnóstico automotivo profissional — **sem mudar o visual original do launcher**.
+
+- **Multimarcas:** Fiat, Volkswagen, Chevrolet, Ford, Toyota, Honda, Hyundai, Renault, Nissan, Peugeot, Jeep, Mitsubishi e outras. Escolha marca, modelo, ano, geração, versão, motorização, combustível e cor; salve vários veículos e alterne entre eles. Novos modelos entram editando o catálogo, sem reconstruir o app.
+- **Veículos em 3D:** visualização tridimensional (modelo genérico por tipo de carroceria — hatch, sedan, SUV, picape), girar, trocar a cor da carroceria e salvar a personalização.
+- **Modo Técnico (para mecânicos):** área independente, protegida por PIN (inicial `mya123`, alterável), com leitura de falhas OBD2, sensores em tempo real, dados congelados, monitores de prontidão, **limpeza controlada de códigos após o reparo** (com confirmação, diagnóstico salvo antes e nova leitura depois — nunca automática) e histórico de diagnósticos.
+- **Muse integrada ao diagnóstico:** o botão "Relatório para a Muse" envia os dados técnicos (veículo, códigos, sensores, antes/depois do reparo) e a Muse analisa possíveis causas e orienta os testes. A Muse não apaga códigos nem executa comandos no veículo; a decisão final é sempre do mecânico.
+
+O Fiat Palio Fire 1.0 16V 2001 (variante abaixo) continua sendo o veículo inicial — agora é um dos veículos do catálogo. A especificação completa e a análise de viabilidade estão em [`PROJETO-MYA-CAR.md`](PROJETO-MYA-CAR.md).
+
+---
+
 ## O problema
 
 Centrais automotivas genéricas baseadas no chip **MediaTek/Autochips AC8227L** (vendidas como Jancar, entre outras marcas) vêm travadas num padrão comum a esse tipo de hardware:
@@ -183,7 +196,7 @@ O app lê **tudo que o ELM327 permite, só leitura**:
 
 O que o ELM327 **não** faz num Palio 2001 — e o app também não:
 
-- **Não apaga códigos de falha** (o projeto original é só leitura por segurança: apagar pode esconder um problema).
+- **Apagar códigos de falha:** só no **Modo Técnico** (PIN), com confirmação, diagnóstico salvo antes e nova leitura depois para comparar — nunca automático. Apagar o código não significa que o defeito foi consertado. Fora do Modo Técnico, o app continua só leitura.
 - **Não comanda atuadores do carro**: não abre trava, não mexe em vidro, não aciona nada — só lê dados.
 
 ### Limite de velocidade: avisa, não segura o carro
@@ -223,7 +236,7 @@ Em Ajustes › Carro › **Biblioteca de carros** (ou pelo botão na tela do Car
 | Abrir Android Auto / CarPlay / Rádio / Música / Chamadas | `Intent` explícito para os apps da central | Não |
 | Velocidade, giro, combustível, portas e setas | Serviço CAN da central (`com.can.activity`) por `Binder.transact`, só leitura | Não |
 | Faixa e rádio tocando | Serviço de mídia da Jancar (`IMedia`) e `MediaSession` padrão | Não |
-| Consumo, água, bateria e códigos de falha | Adaptador **ELM327 Bluetooth**, só PIDs padrão e leitura (nunca apaga códigos) | Não |
+| Consumo, água, bateria e códigos de falha | Adaptador **ELM327 Bluetooth**, só PIDs padrão; apagar códigos só no Modo Técnico, com confirmação e diagnóstico salvo antes | Não |
 | Cartão sobre o Android Auto | `SYSTEM_ALERT_WINDOW` + `GET_USAGE_STATS`, liberados uma vez por `appops` | Não |
 | Brilho do sistema | `WRITE_SETTINGS`, liberado uma vez por `appops` | Não |
 | Atualizar o app pela própria central | `REQUEST_INSTALL_PACKAGES`, liberado uma vez por `appops`; só aceita a mesma assinatura e versão mais nova | Não |
