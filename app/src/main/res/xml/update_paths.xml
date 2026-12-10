@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="update" path="update/" />
+    <!-- "Relatório para a Muse" (MuseShare): o arquivo sai daqui pelo compartilhamento do Android. -->
+    <cache-path name="muse" path="muse/" />
+</paths>
