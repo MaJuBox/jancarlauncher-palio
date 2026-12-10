@@ -1,6 +1,9 @@
 # Gera o APK do JancarLauncher adaptado para o Palio (sem precisar de PC com Android Studio).
 # Como usar: suba este codigo para um fork/repositorio no GitHub, abra a aba Actions,
 # escolha "Build APK (Palio)" e clique em "Run workflow". O APK aparece em Artifacts.
+# O SDK e instalado manualmente (a action setup-android falha ao procurar o pacote
+# "tools", removido do repositorio do Android), e o projeto usa compileSdk 36,
+# que existe no SDK publico (o 37 ainda nao existe).
 name: Build APK (Palio)
 
 on:
@@ -11,6 +14,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_SDK_ROOT: /home/runner/android-sdk
+      ANDROID_HOME: /home/runner/android-sdk
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
@@ -18,8 +24,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          cd "$ANDROID_SDK_ROOT/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+          unzip -q cmdline-tools.zip
+          mv cmdline-tools latest
+          rm cmdline-tools.zip
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Build release APK
         run: ./gradlew assembleRelease --stacktrace
       - name: Upload APK
