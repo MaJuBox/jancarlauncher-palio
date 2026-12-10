@@ -35,6 +35,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.rocha.jancarlauncher.JancarApp
+import com.rocha.jancarlauncher.catalog.SavedVehicle
+import com.rocha.jancarlauncher.catalog.VehicleCatalog
+import com.rocha.jancarlauncher.catalog.VehicleStore
 import com.rocha.jancarlauncher.obd.ObdClient
 import com.rocha.jancarlauncher.obd.Trip
 import com.rocha.jancarlauncher.ui.components.JIconButton
@@ -55,9 +58,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Tela do Palio (aberta pelo Painel). Arranjo "A": o **painel de instrumentos original** do carro redesenhado —
- * conta-giros à esquerda, velocímetro à direita — e, no meio, a **foto real** do Palio ([CarPhoto]) com faróis/setas/portas
- * por cima, setas do painel e o visor âmbar. Antes repetia o Painel (faixa de RPM e números); agora cada tela tem seu
- * papel. Mesmos dados do Painel ([DashModel.reading]) + consumo/viagem do OBD; nada aqui é simulado.
+ * conta-giros à esquerda, velocímetro à direita — e, no meio, o **modelo 3D do veículo em uso** ([Car3dModel]),
+ * na cor dele (só a lataria — vidro, pneu e roda nunca mudam de cor). Antes era a foto real do Palio com
+ * máscara, que pintava vidros e rodas junto com a lataria. Mesmos dados do Painel ([DashModel.reading]) +
+ * consumo/viagem do OBD; nada aqui é simulado.
  *
  * Variante Palio no tablet: sem CAN e sem ICar, os indicadores de portas, faróis e setas não existem — eles somem
  * (sem dado = sem desenho) e o giro, a velocidade, a água e o consumo vêm do OBD-II. O aviso "Sem dados do carro" só
@@ -81,17 +85,21 @@ fun CarRoute(onBack: () -> Unit, onOpenLibrary: () -> Unit = {}) {
     val obdTrip by app.obd.trip.collectAsState()
     val savedMode by app.settings.driveMode.collectAsState(initial = null)
     val health by app.health.health.collectAsState()
-    val savedPaint by app.settings.carPaint.collectAsState(initial = null)
-    val carId by app.settings.carId.collectAsState(initial = null)
+    // Veículo em uso (Mya Car MULTIMARCAS): o 3D do Painel e a cor seguem ele — trocar de carro em
+    // Ajustes → Meus veículos troca o modelo 3D e a cor daqui também.
+    val vehicleStore = remember(app.settings) { VehicleStore(app.settings) }
+    val savedVehicles by app.settings.vehicles.collectAsState(initial = emptyList())
+    val activeVehicleId by app.settings.activeVehicleId.collectAsState(initial = null)
+    val activeVehicle = remember(savedVehicles, activeVehicleId) { vehicleStore.resolveActive(savedVehicles, activeVehicleId) }
     val scope = rememberCoroutineScope()
     CarScreen(
         DashModel.reading(car, canDash, canCabin, canLights, obdLive), canConnected, onBack, obdLive, obdTrip,
         DashModel.DriveMode.fromName(savedMode),
         onModeChange = { scope.launch { app.settings.setDriveMode(it.name) } },
         health = health,
-        paint = CarPaint.fromName(savedPaint),
-        onPaintChange = { scope.launch { app.settings.setCarPaint(it.name) } },
-        carId = carId,
+        vehicle = activeVehicle,
+        paint = CarPaint.fromName(activeVehicle.color),
+        onPaintChange = { paint -> scope.launch { vehicleStore.updateColor(activeVehicle, paint.name) } },
         onOpenLibrary = onOpenLibrary,
     )
 }
@@ -105,21 +113,19 @@ fun CarScreen(
     trip: Trip = Trip(),
     mode: DashModel.DriveMode = DashModel.DriveMode.Daily,
     onModeChange: (DashModel.DriveMode) -> Unit = {},
-    /** Tamanho/intensidade das luzes da foto (a prévia de debug troca para testar; o app usa [CarPhoto.TUNING]). */
-    lightTuning: CarPhoto.Tuning = CarPhoto.TUNING,
     /** Avisos de bateria/água pelo OBD: acende a luz da bateria no conta-giros. */
     health: DashModel.Health = DashModel.Health(),
-    /** Cor do Palio (só por diversão; toque na foto abre a fileira de cores). */
+    /** Veículo em uso (MULTIMARCAS): o 3D do Painel segue ele (tipo de carroceria e cor). */
+    vehicle: SavedVehicle = VehicleCatalog.defaultVehicle(),
+    /** Cor do veículo (só a lataria do 3D; toque no modelo abre a fileira de cores). */
     paint: CarPaint = CarPaint.Original,
     onPaintChange: (CarPaint) -> Unit = {},
-    /** Carro da biblioteca em uso (id); null = Palio. */
-    carId: String? = null,
     /** Abre a biblioteca de carros (trocar o carro / importar da galeria). */
     onOpenLibrary: () -> Unit = {},
 ) {
     // Painel de carro é escuro de verdade: esta tela fica sempre no tema escuro.
     JancarTheme(dark = true) {
-        CarScreenContent(reading, canConnected, onBack, obdLive, trip, mode, onModeChange, lightTuning, health, paint, onPaintChange, carId, onOpenLibrary)
+        CarScreenContent(reading, canConnected, onBack, obdLive, trip, mode, onModeChange, health, vehicle, paint, onPaintChange, onOpenLibrary)
     }
 }
 
@@ -132,22 +138,20 @@ private fun CarScreenContent(
     trip: Trip,
     mode: DashModel.DriveMode,
     onModeChange: (DashModel.DriveMode) -> Unit,
-    lightTuning: CarPhoto.Tuning,
     health: DashModel.Health,
+    vehicle: SavedVehicle,
     paint: CarPaint,
     onPaintChange: (CarPaint) -> Unit,
-    carId: String? = null,
     onOpenLibrary: () -> Unit = {},
 ) {
     val c = JTheme.colors
-    val photo by rememberCarPhoto(carId)
-    // Fileira de cores: abre tocando na foto e some 6 s depois do último toque.
+    // Fileira de cores: abre tocando no modelo e some 6 s depois do último toque.
     var picking by remember { mutableStateOf(false) }
     var touchedAt by remember { mutableLongStateOf(0L) }
     LaunchedEffect(picking, touchedAt) { if (picking) { delay(6_000); picking = false } }
     val r = reading
 
-    // Setas: mesmo pisca do Painel (o CAN manda a alavanca fixa em 1); seta do painel e da foto piscam juntas.
+    // Setas: mesmo pisca do Painel (o CAN manda a alavanca fixa em 1); as setas do painel piscam juntas.
     val left = latched(r.turnLeft == true)
     val right = latched(r.turnRight == true)
     val blinking = left || right
@@ -167,8 +171,8 @@ private fun CarScreenContent(
     val gear = rememberGear(r.rpm, r.speed)
     val gearHint = GearModel.hintText(GearModel.suggest(gear, r.rpm, r.speed, mode))
 
-    // O painel é uma composição fixa (relógios + foto + visor, desenhada para 1024×534 dp). Com "Tamanho da interface"
-    // Grande/Extra a área útil encolhe em dp e a foto passava por cima dos relógios; aqui a tela se ajusta sozinha
+    // O painel é uma composição fixa (relógios + modelo 3D + visor, desenhada para 1024×534 dp). Com "Tamanho da interface"
+    // Grande/Extra a área útil encolhe em dp e o modelo passava por cima dos relógios; aqui a tela se ajusta sozinha
     // à área (nunca cresce além do desenho): o fator cancela o aumento do tamanho da interface só nesta tela.
     BoxWithConstraints(Modifier.fillMaxSize().background(ClusterBg)) {
         val fit = minOf(1f, maxWidth.value / DESIGN_W, maxHeight.value / DESIGN_H)
@@ -180,7 +184,7 @@ private fun CarScreenContent(
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 JIconButton(JIcons.Back, "Voltar", onBack)
                 Spacer(Modifier.width(16.dp))
-                BasicText(if (carId == CarLibrary.CUSTOM_ID) "GALERIA" else (carId ?: "palio").uppercase(), style = JancarType.caption.copy(color = c.faint))
+                BasicText("${vehicle.brandName} ${vehicle.modelName}".uppercase(), style = JancarType.caption.copy(color = c.faint))
                 Spacer(Modifier.weight(1f))
                 if (noCarData) BasicText("Sem dados do carro", style = JancarType.appTag.copy(color = dash.warn))
                 Spacer(Modifier.width(20.dp))
@@ -203,50 +207,30 @@ private fun CarScreenContent(
                     GaugeKind.Speed, r.speed, PalioCluster.fuelFraction(r.fuelLiters), lamp = null,
                     size = GAUGE, modifier = Modifier.align(Alignment.CenterEnd),
                 )
-                // Foto maior (pedido do dono, 2026-11-15: "aumentar o tamanho do carro"): a coluna sobe para o topo,
-                // onde os relógios redondos se afastam do meio, e a foto passa por cima do espaço entre eles.
+                // Modelo 3D maior (pedido da dona, 2026-11-15: "aumentar o tamanho do carro"): a coluna sobe para o topo,
+                // onde os relógios redondos se afastam do meio, e o modelo passa por cima do espaço entre eles.
+                // Sem foto nem máscara: a cor é o material "body" do GLB, só a lataria (vidro, pneu e roda não mudam).
                 Column(
-                    Modifier.align(Alignment.TopCenter).padding(top = PHOTO_TOP).width(PHOTO_W),
+                    Modifier.align(Alignment.TopCenter).padding(top = MODEL_TOP).width(MODEL_W),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(Modifier.size(width = PHOTO_W, height = PHOTO_H), contentAlignment = Alignment.Center) {
-                        when (val ph = photo) {
-                            is PhotoLoad.Ready -> CarPhotoView(
-                                ph.image, CarPhoto.specFor(carId),
-                                headlights = r.anyHeadlight,
-                                highBeam = r.highBeamOn == true,
-                                turnLeftLit = left && lit,
-                                turnRightLit = right && lit,
-                                doors = r.doors,
-                                modifier = Modifier.fillMaxSize().clickable(
-                                    enabled = paintAvailable(ph.body),
-                                    onClickLabel = "Trocar a cor do carro",
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) { picking = !picking; touchedAt = System.currentTimeMillis() },
-                                fogLights = r.fogOn == true,
-                                tuning = lightTuning,
-                                body = ph.body,
-                                paint = paint,
-                            )
-                            PhotoLoad.Missing -> BasicText("Foto do carro não encontrada", style = JancarType.body.copy(color = c.faint))
-                            PhotoLoad.Loading -> {}
-                        }
+                    Box(Modifier.size(width = MODEL_W, height = MODEL_H), contentAlignment = Alignment.Center) {
+                        Car3dModel(
+                            bodyType = vehicle.bodyType.name.lowercase(),
+                            paint = paint,
+                            modifier = Modifier.fillMaxSize().clickable(
+                                onClickLabel = "Trocar a cor do carro",
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { picking = !picking; touchedAt = System.currentTimeMillis() },
+                        )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ClusterArrow(left = true, on = left && lit)
                         ClusterLcd(r.outsideTempC, r.odoKm, trip, gear = gear, hint = gearHint)
                         ClusterArrow(left = false, on = right && lit)
                     }
-                    // Foto da galeria sem máscara: a troca de cor fica desligada (e a tela avisa).
-                    if (carId == CarLibrary.CUSTOM_ID && photo is PhotoLoad.Ready && (photo as PhotoLoad.Ready).body == null) {
-                        BasicText(
-                            "Troca de cor indisponível para esta foto (não consegui separar a lataria).",
-                            style = JancarType.appTag.copy(color = c.muted),
-                        )
-                    }
-                    // Portas abertas: balão com o nome em cima de cada uma, na própria foto (CarPhotoView).
                 }
             }
         }
@@ -266,8 +250,8 @@ private fun CarScreenContent(
 private const val DESIGN_W = 1024f
 private const val DESIGN_H = 534f
 private val GAUGE = 330.dp
-/** Caixa da foto do carro (a foto tem proporção ~1,78:1). Antes 290×156; maior que isso encosta nos relógios. */
-private val PHOTO_W = 372.dp
-private val PHOTO_H = 210.dp
-private val PHOTO_TOP = 4.dp
+/** Caixa do modelo 3D do carro (proporção ~1,78:1, como era a da foto). Antes 290×156; maior que isso encosta nos relógios. */
+private val MODEL_W = 372.dp
+private val MODEL_H = 210.dp
+private val MODEL_TOP = 4.dp
 private val ClusterBg = Color(0xFF060709)

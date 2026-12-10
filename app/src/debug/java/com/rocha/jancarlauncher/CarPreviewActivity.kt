@@ -23,15 +23,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import com.rocha.jancarlauncher.catalog.VehicleCatalog
 import com.rocha.jancarlauncher.obd.ObdClient
 import com.rocha.jancarlauncher.obd.Trip
-import com.rocha.jancarlauncher.ui.car3d.CarPhoto
 import com.rocha.jancarlauncher.ui.car3d.CarScreen
 import com.rocha.jancarlauncher.ui.dash.DashModel
 import com.rocha.jancarlauncher.ui.theme.JancarTheme
 
 /**
- * Prévia da tela do Carro com estados falsos (só debug), para testar luzes, setas e portas sem o carro.
+ * Prévia da tela do Carro com estados falsos (só debug), para testar setas sem o carro.
  * `adb shell am start -n com.rocha.jancarlauncher/.CarPreviewActivity --es open fl,rr,trunk --ez lights true --es turn left`
  * - open: portas abertas, separadas por vírgula (fl, fr, rl, rr, trunk, hood); sem o extra, tudo fechado.
  * - lights: farol aceso. turn: left | right | hazard. light: tema claro.
@@ -40,10 +40,7 @@ import com.rocha.jancarlauncher.ui.theme.JancarTheme
  * - mode (--es): Daily | Sport (modo do shift light; o botão do topo também troca).
  * - demo (--ez): roteiro animado de ~32 s em loop (PalioDemo) com tudo funcionando; etiqueta DEMO na tela
  *   (aceita `--es mode Sport` para começar no BRAVO).
- * - fog (--ez): farol de milha aceso. low / high (--ez): farol baixo / alto (o alto fica azul no relógio e no carro).
- * - headSize, headPower, fogSize, fogPower (--ef): tamanho e intensidade das luzes da foto (1 = o desenho
- *   original; sem o extra vale o padrão de [CarPhoto.TUNING]). Ex.: `--ez lights true --ez fog true --ef fogPower 2.5`.
- *   Achou os números bons? Copie para `CarPhoto.TUNING`.
+ * - fog (--ez): farol de milha aceso. low / high (--ez): farol baixo / alto (o alto fica azul no relógio).
  * Reabrir com outros extras (`-f 0x10008000` limpa a tarefa) para ver a porta abrindo/fechando.
  */
 class CarPreviewActivity : ComponentActivity() {
@@ -69,26 +66,18 @@ class CarPreviewActivity : ComponentActivity() {
             lowBeamOn = intent.getBooleanExtra("low", false),
             highBeamOn = intent.getBooleanExtra("high", false),
         )
-        val base = CarPhoto.TUNING
-        val tuning = CarPhoto.Tuning(
-            head = CarPhoto.Intensity(
-                intent.getFloatExtra("headSize", base.head.size), intent.getFloatExtra("headPower", base.head.power),
-            ),
-            fog = CarPhoto.Intensity(
-                intent.getFloatExtra("fogSize", base.fog.size), intent.getFloatExtra("fogPower", base.fog.power),
-            ),
-        )
+        val base = VehicleCatalog.defaultVehicle()
         val light = intent.getBooleanExtra("light", false)
         val obd = intent.getBooleanExtra("obd", false)
         val demo = intent.getBooleanExtra("demo", false)
         setContent {
             JancarTheme(dark = !light) {
                 if (demo) {
-                    DemoCar(tuning, DashModel.DriveMode.fromName(intent.getStringExtra("mode"))) { finish() }
+                    DemoCar(DashModel.DriveMode.fromName(intent.getStringExtra("mode"))) { finish() }
                     return@JancarTheme
                 }
                 var mode by remember { mutableStateOf(DashModel.DriveMode.fromName(intent.getStringExtra("mode"))) }
-                // Cor do Fox: --es paint Vermelho|Preto|Branco|... (toque na foto troca na prévia).
+                // Cor do Palio: --es paint Vermelho|Preto|Branco|... (toque no modelo 3D troca na prévia).
                 var paint by remember { mutableStateOf(com.rocha.jancarlauncher.ui.car3d.CarPaint.fromName(intent.getStringExtra("paint"))) }
                 CarScreen(
                     reading, canConnected = true, onBack = { finish() },
@@ -98,7 +87,7 @@ class CarPreviewActivity : ComponentActivity() {
                     ) else ObdClient.Live(),
                     trip = if (obd) Trip(liters = 10.3, km = 133.2) else Trip(),
                     mode = mode, onModeChange = { mode = it },
-                    lightTuning = tuning,
+                    vehicle = base.copy(color = paint.name),
                     paint = paint, onPaintChange = { paint = it },
                 )
             }
@@ -108,7 +97,7 @@ class CarPreviewActivity : ComponentActivity() {
 
 /** Modo DEMO: roda o roteiro do [PalioDemo] a ~20 quadros/s, somando o trip, com a etiqueta DEMO por cima. */
 @Composable
-private fun DemoCar(tuning: CarPhoto.Tuning, startMode: DashModel.DriveMode, onBack: () -> Unit) {
+private fun DemoCar(startMode: DashModel.DriveMode, onBack: () -> Unit) {
     var seconds by remember { mutableStateOf(0.0) }
     var trip by remember { mutableStateOf(Trip(liters = 10.3, km = 133.2)) }
     var mode by remember { mutableStateOf(startMode) }
@@ -129,7 +118,7 @@ private fun DemoCar(tuning: CarPhoto.Tuning, startMode: DashModel.DriveMode, onB
     Box(Modifier.fillMaxSize()) {
         CarScreen(
             frame.reading, canConnected = true, onBack = onBack, obdLive = frame.obd, trip = trip,
-            mode = mode, onModeChange = { mode = it }, lightTuning = tuning,
+            mode = mode, onModeChange = { mode = it },
         )
         BasicText(
             "DEMO",

@@ -26,6 +26,16 @@ class VehicleStore(private val settings: SettingsStore) {
     /** Troca o veículo ativo (precisa existir na lista; id desconhecido é ignorado pelo [resolveActive]). */
     suspend fun setActiveVehicle(id: String) = settings.setActiveVehicle(id)
 
+    /**
+     * Troca a cor do veículo [vehicle] (nome de [CarPaint], ex. "Vermelho") e
+     * persiste. Se o veículo ainda era o padrão não salvo (nada na lista),
+     * ele é criado na lista com a cor nova — a troca nunca se perde. O
+     * veículo continua sendo o ativo.
+     */
+    suspend fun updateColor(vehicle: SavedVehicle, colorName: String) {
+        saveVehicle(vehicle.copy(color = colorName))
+    }
+
     /** Exclui um veículo; se era o ativo, o ativo volta a ser o primeiro da lista (ou o Palio padrão). */
     suspend fun deleteVehicle(id: String) = settings.deleteVehicle(id)
 
