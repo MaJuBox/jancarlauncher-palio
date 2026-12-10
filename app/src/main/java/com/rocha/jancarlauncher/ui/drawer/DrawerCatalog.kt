@@ -2,6 +2,7 @@ package com.rocha.jancarlauncher.ui.drawer
 
 import com.rocha.jancarlauncher.launch.AppTarget
 import com.rocha.jancarlauncher.launch.AppTargets
+import com.rocha.jancarlauncher.launch.BuiltinFallback
 import com.rocha.jancarlauncher.launch.Kind
 import com.rocha.jancarlauncher.launch.MUSE_URL
 import com.rocha.jancarlauncher.launch.PackageGateway
@@ -54,10 +55,20 @@ object DrawerCatalog {
     /** Pacotes que valem para o item: o principal e os alternativos. */
     private fun packages(entry: DrawerEntry): List<String> = listOfNotNull(entry.target?.pkg) + entry.altPkgs
 
+    /** O item tem função embutida no Mya Car (rádio, música, vídeo, galeria, arquivos, EQ): no tablet, o botão
+     * abre a tela embutida quando o app da central não está instalado (ver launch/BuiltinFallback). */
+    fun hasBuiltin(entry: DrawerEntry): Boolean =
+        entry.target?.let { BuiltinFallback.forTarget(it) != null } ?: false
+
     fun isAvailable(entry: DrawerEntry, gateway: PackageGateway): Boolean {
         if (entry.settingsAction != null || entry.url != null) return true
-        return packages(entry).any { gateway.isInstalled(it) && gateway.isEnabled(it) }
+        if (hasBuiltin(entry)) return true
+        return isInstalled(entry, gateway)
     }
+
+    /** O pacote do item (ou um alternativo) está instalado e ativado — sem contar a função embutida. */
+    fun isInstalled(entry: DrawerEntry, gateway: PackageGateway): Boolean =
+        packages(entry).any { gateway.isInstalled(it) && gateway.isEnabled(it) }
 
     /** O item apontando para o pacote que está instalado (o principal se nenhum estiver). */
     fun resolved(entry: DrawerEntry, gateway: PackageGateway): DrawerEntry {
@@ -66,8 +77,9 @@ object DrawerCatalog {
         return if (pkg == target.pkg) entry else entry.copy(target = target.copy(pkg = pkg))
     }
 
-    /** Só apps: atalhos de site (sempre disponíveis) não contam como "instalados". */
-    fun installedCount(gateway: PackageGateway): Int = entries.count { it.url == null && isAvailable(it, gateway) }
+    /** Só apps: atalhos de site (sempre disponíveis) não contam como "instalados". A função embutida não
+     * conta aqui: "instalado" é o app da central mesmo. */
+    fun installedCount(gateway: PackageGateway): Int = entries.count { it.url == null && isInstalled(it, gateway) }
 
     /** Quantos itens são apps (para "N de M instalados"). */
     val appCount: Int get() = entries.count { it.url == null }

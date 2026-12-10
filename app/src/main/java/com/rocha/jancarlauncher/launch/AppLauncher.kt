@@ -56,6 +56,37 @@ class AppLauncher(private val gateway: PackageGateway, private val starter: Acti
             LaunchResult.Failed(e)
         }
     }
+
+    /** Abre a página de [pkg] na Play Store (app `market://`, senão o site). Nunca propaga exceção. */
+    fun openPlayStore(pkg: String): LaunchResult {
+        return try {
+            starter.startView("market://details?id=$pkg", null)
+            LaunchResult.Started
+        } catch (e: RuntimeException) {
+            try {
+                starter.startView("https://play.google.com/store/apps/details?id=$pkg", null)
+                LaunchResult.Started
+            } catch (e2: RuntimeException) {
+                LaunchResult.Failed(e2)
+            }
+        }
+    }
+
+    /** Abre a busca da Play Store por [query] (app `market://`, senão o site). Nunca propaga exceção. */
+    fun openPlayStoreSearch(query: String): LaunchResult {
+        val encoded = android.net.Uri.encode(query)
+        return try {
+            starter.startView("market://search?q=$encoded", null)
+            LaunchResult.Started
+        } catch (e: RuntimeException) {
+            try {
+                starter.startView("https://play.google.com/store/search?q=$encoded", null)
+                LaunchResult.Started
+            } catch (e2: RuntimeException) {
+                LaunchResult.Failed(e2)
+            }
+        }
+    }
 }
 
 /** Navegadores preferidos para abrir links, em ordem: Chromium/Chrome primeiro, depois o Lightning da central. */

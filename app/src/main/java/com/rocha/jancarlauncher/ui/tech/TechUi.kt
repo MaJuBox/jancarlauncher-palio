@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rocha.jancarlauncher.ui.components.JIconButton
 import com.rocha.jancarlauncher.ui.components.OnPhotoSurfaces
-import com.rocha.jancarlauncher.ui.components.PhotoBackdrop
+import com.rocha.jancarlauncher.ui.components.CircuitBackdrop
 import com.rocha.jancarlauncher.ui.components.focusRing
 import com.rocha.jancarlauncher.ui.icons.JIcons
 import com.rocha.jancarlauncher.ui.theme.Dimens
@@ -44,12 +44,12 @@ import com.rocha.jancarlauncher.ui.theme.JancarType
 /** Vermelho de alerta (mesmo tom da aba Falhas): avisos e a ação de apagar. */
 internal val TechDanger = Color(0xFFEF4444)
 
-/** Moldura das telas do Modo Técnico: mesmo estilo das outras telas (foto escurecida, cartões translúcidos). */
+/** Moldura das telas do Modo Técnico: mesmo estilo das outras telas (fundo de circuito, cartões translúcidos). */
 @Composable
 internal fun TechScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = JTheme.colors
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        PhotoBackdrop(dim = 0.86f)
+        CircuitBackdrop()
         OnPhotoSurfaces {
             Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

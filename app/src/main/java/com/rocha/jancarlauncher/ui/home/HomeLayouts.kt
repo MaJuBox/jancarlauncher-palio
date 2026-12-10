@@ -85,6 +85,8 @@ class HomeParts(
     val onOpenAdbSettings: () -> Unit,
     /** Abre o app da fonte do que toca (toque no texto do player); `null` = fonte desconhecida. */
     val onOpenSource: (() -> Unit)? = null,
+    /** Atalhos escondidos nos Ajustes › Atalhos (não aparecem na Home). */
+    val hiddenApps: Set<String> = emptySet(),
 ) {
     val apps = listOf(
         HomeItem("auto", JIcons.Auto, "Auto") { actions.openAuto() },
@@ -95,7 +97,7 @@ class HomeParts(
         // Falar com a Muse por voz: abre https://muse.ai no navegador do tablet (a voz é pelo microfone do
         // tablet, no navegador; não há assistente de voz nativo dentro do launcher). Pedido da Mayra, 2026-12-09.
         HomeItem("muse", JIcons.Mic, "Muse") { actions.openMuse() },
-    )
+    ).filter { it.key !in hiddenApps }
     val shortcuts = listOf(
         HomeItem("wifi", JIcons.Wifi, "Wi-Fi") { actions.openSettings(SettingsActions.WIFI) },
         HomeItem("bt", JIcons.Bluetooth, "Bluetooth") { actions.openSettings(SettingsActions.BLUETOOTH) },
@@ -223,7 +225,13 @@ fun HomeParts.Tiles(modifier: Modifier = Modifier, spacing: Dp = 18.dp, compact:
 /** Player da Home (todos os temas): [card] = Cartão; senão Barra. Sempre visível; ocioso = Música · Rádio. */
 @Composable
 fun HomeParts.Player(card: Boolean, modifier: Modifier = Modifier) {
-    val a = PlayerActions(onPlay, onPause, onNext, onPrevious, onOpenMusic = apps[1].onClick, onOpenRadio = apps[2].onClick, onOpenSource = onOpenSource)
+    // Por chave, não por índice: com atalhos escondidos os índices mudam (ver HomeParts.hiddenApps).
+    val a = PlayerActions(
+        onPlay, onPause, onNext, onPrevious,
+        onOpenMusic = apps.firstOrNull { it.key == "music" }?.onClick ?: {},
+        onOpenRadio = apps.firstOrNull { it.key == "radio" }?.onClick ?: {},
+        onOpenSource = onOpenSource,
+    )
     if (card) PlayerCard(nowPlaying, a, modifier) else PlayerBar(nowPlaying, a, modifier)
 }
 

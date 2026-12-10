@@ -50,6 +50,7 @@ fun WelcomeScreen(clock: ClockInfo, onContinue: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
+            .background(Color(0xFF020633))
             .semantics { contentDescription = "Toque para continuar" }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -59,7 +60,7 @@ fun WelcomeScreen(clock: ClockInfo, onContinue: () -> Unit) {
             ),
     ) {
         Image(
-            painter = painterResource(R.drawable.home_wallpaper),
+            painter = painterResource(R.drawable.bg_circuito),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,

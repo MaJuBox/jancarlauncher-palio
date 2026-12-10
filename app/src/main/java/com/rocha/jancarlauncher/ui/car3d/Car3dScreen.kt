@@ -39,8 +39,6 @@ import io.github.sceneview.math.colorOf
 import io.github.sceneview.model.ModelInstance
 import io.github.sceneview.model.materialInstances
 import io.github.sceneview.model.model
-import io.github.sceneview.model.renderableEntities
-import io.github.sceneview.model.renderableManager
 import io.github.sceneview.node.ModelNode
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
@@ -67,18 +65,22 @@ import io.github.sceneview.rememberNodes
 //  - `ModelNode(modelInstance, autoAnimate = false)`: no imperativo
 //    (io.github.sceneview.node.ModelNode); entra na cena via `childNodes`.
 //  - Troca de cor: `ModelInstance.materialInstances`
-//    (Map<EntityInstance, List<MaterialInstance>>, extensao em
-//    io.github.sceneview.model) + `MaterialInstance.setBaseColorFactor(color)`
-//    (extensao em io.github.sceneview.material; parametro "baseColorFactor"
-//    do material PBR do glTF) com `colorOf(Color)` (io.github.sceneview.math).
+//    (Array<MaterialInstance>, extensao em io.github.sceneview.model) +
+//    `MaterialInstance.setBaseColorFactor(color)` (extensao em
+//    io.github.sceneview.material; parametro "baseColorFactor" do material
+//    PBR do glTF) com `colorOf(Color)` (io.github.sceneview.math).
 //    O material da lataria e localizado pelo NOME "body":
 //    `MaterialInstance.name` ou `MaterialInstance.material.name`
-//    (ambos existem no Filament 1.56.0). Fallback: instancias ligadas as
-//    entidades renderizaveis cujo no glTF se chama "body"
-//    (`instance.model.getName(entity)` + `renderableManager.getInstance`).
-//    Se o gltfio nao preservar o nome do material, o fallback cobre; se
-//    nenhum dos dois achar nada, a troca de cor so nao acontece e a tela
-//    avisa (nao recolore pecas erradas).
+//    (ambos existem no Filament 1.56.0). Fallback: a instancia de indice 0
+//    do array de material instances — em tools/gen_glb.py a ordem dos
+//    materiais e body=0, glass=1, tire=2, trim=3, light=4, tail=5 e cada
+//    peca tem uma primitiva, com o no "body" primeiro; o indice 0 e, por
+//    isso, sempre uma instancia do material "body". NUNCA usar o indice
+//    de instancia renderizavel (`renderableManager.getInstance`) como
+//    indice do array: ele nao corresponde ao material certo e ja pintou
+//    o vidro de vermelho ("nuvem vermelha sobre o carro todo"). Se nem
+//    o nome nem o indice 0 acharem nada, a troca de cor so nao acontece
+//    e a tela avisa (nao recolore pecas erradas).
 //  - `Position` e typealias de Float3 (x, y, z em metros); os GLBs foram
 //    gerados em metros, com a origem no centro do carro e o chao em y=0.
 //  - `Node.destroy()` destroi a entidade do no; o FilamentAsset fica no
@@ -256,18 +258,21 @@ private fun applyBodyColor(instance: ModelInstance, color: Color): Boolean {
     return true
 }
 
-/** Instancias de material da lataria: por nome do material, ou por no "body". */
+/** Instancias de material da lataria: por nome do material, ou pelo indice 0 (ver cabecalho). */
 private fun bodyMaterialInstances(instance: ModelInstance): List<MaterialInstance> {
     val all = instance.materialInstances.toList()
     val byName = all.filter {
         it.name == BODY_MATERIAL_NAME || it.material.name == BODY_MATERIAL_NAME
     }
     if (byName.isNotEmpty()) return byName
-    // Fallback: materiais das entidades renderizaveis do no "body".
-    val asset = instance.model
-    return instance.renderableEntities
-        .filter { asset.getName(it) == BODY_MATERIAL_NAME }
-        .mapNotNull { entity ->
-            instance.materialInstances.getOrNull(instance.renderableManager.getInstance(entity))
-        }
+    // Fallback deterministico: indice 0 do array de material instances.
+    // Em tools/gen_glb.py os materiais sao body=0, glass=1, tire=2, trim=3,
+    // light=4, tail=5, cada peca tem uma primitiva e o no "body" e o
+    // primeiro; o indice 0 e, por isso, sempre uma instancia do material
+    // "body" — nunca "glass" nem "tire". (O fallback antigo usava o indice
+    // de instancia renderizavel como indice do array e pintava o vidro.)
+    return all.getOrNull(BODY_MATERIAL_INDEX)?.let { listOf(it) } ?: emptyList()
 }
+
+/** Indice do material "body" no array de material instances (ver tools/gen_glb.py). */
+private const val BODY_MATERIAL_INDEX = 0

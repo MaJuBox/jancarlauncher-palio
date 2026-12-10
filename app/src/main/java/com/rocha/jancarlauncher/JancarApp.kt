@@ -80,6 +80,12 @@ class JancarApp : Application() {
 
     // Histórico de diagnósticos do Modo Técnico (etapas 7–8): veículo, códigos, sensores e reparos.
     val diagnosisHistory: DiagnosisHistory by lazy { DiagnosisHistory(File(filesDir, "obd")) }
+
+    /** Player de áudio embutido do tablet (rádio por internet + música local): uma única instância no app,
+     * para a rádio e a música não tocarem ao mesmo tempo (ver media/BuiltinAudio). */
+    val builtinAudio: com.rocha.jancarlauncher.media.BuiltinAudioPlayer by lazy {
+        com.rocha.jancarlauncher.media.BuiltinAudioPlayer(this)
+    }
     val dtcCatalog: DtcCatalog by lazy {
         DtcCatalog(runCatching { assets.open("obd/dtc_pt.json").bufferedReader().use { it.readText() } }.getOrDefault("{}"))
     }

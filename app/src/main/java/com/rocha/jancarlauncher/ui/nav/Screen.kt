@@ -16,5 +16,12 @@ package com.rocha.jancarlauncher.ui.nav
  * [TechClear] = apagar erros (com confirmação), aberto pelo diagnóstico ou pelo menu técnico.
  * [TechChangePin] = alterar o PIN, aberto pelo menu técnico.
  * [TechHistory] = histórico de diagnósticos, aberto pelo menu técnico.
+ * [BuiltinRadio] = rádio por internet embutida (tablet), aberta quando o app de rádio da central não está instalado.
+ * [BuiltinMusic] = música local embutida (tablet), idem para o app de música da central.
+ * [BuiltinVideo] = vídeo local embutido (tablet), idem para o app de vídeo da central.
+ * [BuiltinGallery] = galeria de fotos embutida (tablet), idem para o app de galeria da central.
+ * [BuiltinFiles] = arquivos embutido (tablet), idem para o gerenciador de arquivos da central.
+ * [BuiltinEq] = equalizador embutido (tablet), idem para o EQ da central.
+ * [ShortcutPicker] = escolher app de um atalho, aberto pela seção Atalhos dos Ajustes.
  */
-enum class Screen { Welcome, Home, Drawer, Off, Dash, Car, Settings, Obd, Library, Map, VehicleSelect, Car3d, TechPin, TechHome, TechDiagnosis, TechClear, TechChangePin, TechHistory }
+enum class Screen { Welcome, Home, Drawer, Off, Dash, Car, Settings, Obd, Library, Map, VehicleSelect, Car3d, TechPin, TechHome, TechDiagnosis, TechClear, TechChangePin, TechHistory, BuiltinRadio, BuiltinMusic, BuiltinVideo, BuiltinGallery, BuiltinFiles, BuiltinEq, ShortcutPicker }

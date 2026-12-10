@@ -34,7 +34,6 @@ import com.rocha.jancarlauncher.obd.PidCatalog
 import com.rocha.jancarlauncher.obd.PidInfo
 import com.rocha.jancarlauncher.ui.components.JIconButton
 import com.rocha.jancarlauncher.ui.components.OnPhotoSurfaces
-import com.rocha.jancarlauncher.ui.components.PhotoBackdrop
 import com.rocha.jancarlauncher.ui.icons.JIcons
 import com.rocha.jancarlauncher.ui.theme.Dimens
 import com.rocha.jancarlauncher.ui.theme.JTheme

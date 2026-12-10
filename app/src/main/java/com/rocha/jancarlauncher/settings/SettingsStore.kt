@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import com.rocha.jancarlauncher.catalog.SavedVehicle
+import com.rocha.jancarlauncher.launch.ShortcutMode
+import com.rocha.jancarlauncher.media.RadioStation
 
 /** Preferências do launcher (tema, brilho, contador de boot). Recebe o DataStore para ser testável. */
 class SettingsStore(private val ds: DataStore<Preferences>) {
@@ -181,6 +183,57 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
         /** Telas com versões escolhíveis (aba da galeria). */
         val STYLE_KEYS = listOf("welcome", "drawer", "alert", "shift", "empty", "light_dash")
     }
+
+    // ---- Rádio embutida (tablet): estações próprias da usuária ----
+    // As estações prontas ficam no código (media/RadioStation.kt); aqui só as que a usuária adicionou.
+    private val customStationsKey = stringPreferencesKey("radio_custom_stations_json")
+
+    /** Estações de rádio adicionadas pela usuária (JSON no DataStore); lista vazia = nenhuma. */
+    val customRadioStations: Flow<List<RadioStation>> = ds.data.map { p ->
+        p[customStationsKey]?.let { RadioStation.listFromJson(it) } ?: emptyList()
+    }
+
+    /** Salva uma estação própria (nova, ou substitui a de mesmo id, na edição). */
+    suspend fun saveRadioStation(station: RadioStation) {
+        ds.edit { p ->
+            val current = p[customStationsKey]?.let { RadioStation.listFromJson(it) } ?: emptyList()
+            val updated = current.filterNot { it.id == station.id } + station
+            p[customStationsKey] = RadioStation.listToJson(updated)
+        }
+    }
+
+    /** Exclui uma estação própria. */
+    suspend fun deleteRadioStation(id: String) {
+        ds.edit { p ->
+            val current = p[customStationsKey]?.let { RadioStation.listFromJson(it) } ?: emptyList()
+            val updated = current.filterNot { it.id == id }
+            if (updated.isEmpty()) p.remove(customStationsKey)
+            else p[customStationsKey] = RadioStation.listToJson(updated)
+        }
+    }
+
+    // ---- Atalhos configuráveis (Ajustes › Atalhos) ----
+    // Formato salvo: "radio=embutido;music=app:com.spotify.music;eq=oculto" (id=modo, separado por ';').
+    private val shortcutModesKey = stringPreferencesKey("shortcut_modes")
+
+    /** Escolha por atalho (id → modo); ausente = embutido (o padrão). */
+    val shortcutModes: Flow<Map<String, ShortcutMode>> = ds.data.map { p ->
+        parseShortcutModes(p[shortcutModesKey]).mapValues { ShortcutMode.parse(it.value) }
+    }
+
+    /** Grava a escolha de um atalho. */
+    suspend fun setShortcutMode(id: String, mode: ShortcutMode) {
+        ds.edit { p ->
+            val current = parseShortcutModes(p[shortcutModesKey]).toMutableMap()
+            current[id] = ShortcutMode.encode(mode)
+            p[shortcutModesKey] = current.entries.joinToString(";") { "${it.key}=${it.value}" }
+        }
+    }
+
+    private fun parseShortcutModes(raw: String?): Map<String, String> = raw?.split(';')?.mapNotNull { part ->
+        val kv = part.split('=', limit = 2)
+        if (kv.size == 2 && kv[0].isNotBlank() && kv[1].isNotBlank()) kv[0] to kv[1] else null
+    }?.toMap() ?: emptyMap()
     suspend fun setUserBrightness(value: Int) { ds.edit { it[userBrightnessKey] = value } }
     suspend fun setLastBootCount(value: Int) { ds.edit { it[bootCountKey] = value } }
 

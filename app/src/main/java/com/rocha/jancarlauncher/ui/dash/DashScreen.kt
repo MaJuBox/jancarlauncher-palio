@@ -83,7 +83,7 @@ import com.rocha.jancarlauncher.can.Lights
 import com.rocha.jancarlauncher.can.VehicleInfoDetails
 import com.rocha.jancarlauncher.ui.components.JIcon
 import com.rocha.jancarlauncher.ui.components.OnPhotoSurfaces
-import com.rocha.jancarlauncher.ui.components.PhotoBackdrop
+import com.rocha.jancarlauncher.ui.components.CircuitBackdrop
 import com.rocha.jancarlauncher.ui.components.JIconButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -298,11 +298,11 @@ fun DashScreen(
             .background(c.bg)
             .pointerInput(Unit) { detectTapGestures(onLongPress = { diagnostics = true }) },
     ) {
-        // Estilo do tema: a foto do carro bem escurecida ao fundo e os cartões translúcidos (PhotoBackdrop).
+        // Estilo do tema: o fundo de circuito ao fundo e os cartões translúcidos (CircuitBackdrop).
         when (lightStyle) {
-            ScreenStyles.LightDash.Liso -> {} // claro liso: sem foto
-            ScreenStyles.LightDash.Cartoes -> PhotoBackdrop(dim = 0.09f) // foto bem presente, números em cartões
-            else -> PhotoBackdrop(dim = 0.86f)
+            ScreenStyles.LightDash.Liso -> {} // claro liso: sem fundo
+            ScreenStyles.LightDash.Cartoes -> CircuitBackdrop(dim = 0.09f) // circuito bem presente, números em cartões
+            else -> CircuitBackdrop()
         }
         // Na central a barra de status da Jancar ocupa ~66px do topo: área útil ~534dp, por isso tudo compacto.
         OnPhotoSurfaces {

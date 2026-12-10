@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.rocha.jancarlauncher.R
@@ -15,21 +16,20 @@ import com.rocha.jancarlauncher.ui.theme.JTheme
 import com.rocha.jancarlauncher.ui.theme.isLight
 
 /**
- * Fundo da Home (pedido do dono, 2026-11-14: "em vez de preto, o papel de parede ... centralizando o carro" e depois
- * "a foto real sem esse azul com blur"): a **foto real** do Palio, sem tratamento, com o carro no meio e a placa em
- * branco (`home_wallpaper`, gerada por `tools/car-photo/papel-de-parede.ps1`). Centralizada: na central a barra da
- * Jancar come o topo e o corte fica igual em cima e embaixo.
+ * Fundo da Home (pedido da Mayra, 2026-12-10): o fundo de circuito azul (`bg_circuito`), com o azul escuro
+ * da imagem (#020633) por tras para as bordas nao aparecerem ao esticar para a tela toda. A foto real do
+ * Palio saiu daqui (o carro fica so na tela 3D) e continua nos assets para a biblioteca de carros.
  *
- * Por cima, um véu na cor de fundo do tema só para o relógio e os botões continuarem legíveis (a foto tem a parede
- * branca atrás): no escuro, escurece mais em cima (relógio) e embaixo (blocos); no claro, véu claro.
+ * Por cima, um véu na cor de fundo do tema só para o relógio e os botões continuarem legíveis: no escuro,
+ * escurece mais em cima (relógio) e embaixo (blocos); no claro, véu claro.
  */
 @Composable
 fun HomeWallpaper(modifier: Modifier = Modifier, layout: HomeLayout = HomeLayout.Atual) {
     val c = JTheme.colors
     val light = c.isLight
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().background(Color(0xFF020633))) {
         Image(
-            painter = painterResource(R.drawable.home_wallpaper),
+            painter = painterResource(R.drawable.bg_circuito),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,

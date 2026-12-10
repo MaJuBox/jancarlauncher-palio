@@ -36,7 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.rocha.jancarlauncher.launch.AppTargets
+import com.rocha.jancarlauncher.launch.Builtin
 import com.rocha.jancarlauncher.launch.PackageGateway
+import com.rocha.jancarlauncher.launch.ShortcutMode
 import com.rocha.jancarlauncher.launch.SettingsActions
 import com.rocha.jancarlauncher.catalog.SavedVehicle
 import com.rocha.jancarlauncher.catalog.VehicleStore
@@ -120,6 +122,17 @@ fun AppRoot(
     var libraryReturn by remember { mutableStateOf<Screen>(Screen.Car) }
     // Para onde volta o Modo Técnico (sempre Ajustes, de onde abre).
     var techReturn by remember { mutableStateOf<Screen>(Screen.Settings) }
+    // Atalhos configuráveis: o atalho aberto no seletor de app e os modos salvos (embutido/app/escondido).
+    var shortcutPickerId by remember { mutableStateOf<String?>(null) }
+    val shortcutModes by settings.shortcutModes.collectAsState(initial = emptyMap())
+    // Atalhos escondidos (Ajustes › Atalhos): não aparecem na Home (as chaves são os ids dos atalhos).
+    val hiddenHomeApps = remember(shortcutModes) { shortcutModes.filterValues { it is ShortcutMode.Hidden }.keys }
+    // Idem na gaveta — lá o id da música é "bt_music" (Música BT), não "music".
+    val hiddenDrawerIds = remember(shortcutModes) {
+        shortcutModes.filterValues { it is ShortcutMode.Hidden }.keys.mapTo(mutableSetOf()) { id ->
+            if (id == "music") "bt_music" else id
+        }
+    }
     // Veículo escolhido para ver em 3D (da tela Meus veículos).
     var car3dVehicle by remember { mutableStateOf<SavedVehicle?>(null) }
     // Leitura atual para a tela de apagar erros (vem do diagnóstico).
@@ -204,6 +217,21 @@ fun AppRoot(
     val shownNow = if (nowSource == NowPlayingSource.Jancar) jancarNow else sessionNow
     // Publica para o cartão sobre o Android Auto (player ⏮ ⏯ ⏭ embaixo da velocidade).
     val bridge = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.rocha.jancarlauncher.JancarApp).mediaBridge
+    // Funções embutidas do tablet + atalhos configuráveis: o que cada botão abre (ver launch/BuiltinFallback
+    // e launch/ShortcutConfig). O UiActions consulta os modos ao abrir; aqui só liga o destino embutido.
+    androidx.compose.runtime.SideEffect {
+        actions.shortcutModes = shortcutModes
+        actions.onBuiltin = { builtin ->
+            screen = when (builtin) {
+                Builtin.Radio -> Screen.BuiltinRadio
+                Builtin.Music -> Screen.BuiltinMusic
+                Builtin.Video -> Screen.BuiltinVideo
+                Builtin.Gallery -> Screen.BuiltinGallery
+                Builtin.Files -> Screen.BuiltinFiles
+                Builtin.Eq -> Screen.BuiltinEq
+            }
+        }
+    }
     androidx.compose.runtime.SideEffect {
         bridge.state = shownNow
         bridge.source = nowSource
@@ -374,6 +402,10 @@ fun AppRoot(
             screen == Screen.TechClear -> screen = Screen.TechDiagnosis
             screen == Screen.TechChangePin -> screen = Screen.TechHome
             screen == Screen.TechHistory -> screen = Screen.TechHome
+            // Funções embutidas do tablet: voltar vai para a Home; o seletor de app volta aos Ajustes.
+            screen == Screen.BuiltinRadio || screen == Screen.BuiltinMusic || screen == Screen.BuiltinVideo ||
+                screen == Screen.BuiltinGallery || screen == Screen.BuiltinFiles || screen == Screen.BuiltinEq -> screen = Screen.Home
+            screen == Screen.ShortcutPicker -> screen = Screen.Settings
             // Home/Boas-vindas: a tela inicial não "sai" com o botão voltar.
         }
     }
@@ -489,6 +521,7 @@ fun AppRoot(
                 onOpenObd = { brightnessOpen = false; obdReturn = Screen.Home; screen = Screen.Obd },
                 layout = com.rocha.jancarlauncher.ui.home.HomeLayout.fromName(homeLayoutName),
                 onPresetChange = { scope.launch { settings.applyPreset(it.layout.name, it.styleMap()) } },
+                hiddenApps = hiddenHomeApps,
             )
             Screen.Dash -> DashRoute(onBack = { screen = Screen.Home }, onOpenCar = { screen = Screen.Car }, onOpenMap = { screen = Screen.Map })
             Screen.Map -> com.rocha.jancarlauncher.map.MapRoute(onBack = { screen = Screen.Dash })
@@ -584,6 +617,7 @@ fun AppRoot(
                     { com.rocha.jancarlauncher.ui.settings.LibrarySection(onOpen = { libraryReturn = Screen.Settings; screen = Screen.Library }) },
                     { com.rocha.jancarlauncher.ui.settings.VehicleSection(onOpen = { screen = Screen.VehicleSelect }) },
                     { com.rocha.jancarlauncher.ui.settings.TechnicalSection(onOpen = { techReturn = Screen.Settings; screen = Screen.TechPin }) },
+                    { com.rocha.jancarlauncher.ui.settings.ShortcutSection(settings = settings, onOpenPicker = { id -> shortcutPickerId = id; screen = Screen.ShortcutPicker }) },
                     { com.rocha.jancarlauncher.ui.settings.MuseReportSection() },
                     { com.rocha.jancarlauncher.ui.settings.MusicResumeSection() },
                     { com.rocha.jancarlauncher.ui.settings.WheelKeysSection() },
@@ -594,11 +628,25 @@ fun AppRoot(
                 ),
             )
             Screen.Off -> ScreenOffScreen(onWake = { screen = ScreenOffPolicy.afterWake(Screen.Off) })
+            // Funções embutidas do tablet (quando o app da central não está instalado): rádio, música,
+            // vídeo, galeria, arquivos e equalizador do Mya Car (ver ui/builtin).
+            Screen.BuiltinRadio -> com.rocha.jancarlauncher.ui.builtin.RadioRoute(settings = settings, onBack = { screen = Screen.Home })
+            Screen.BuiltinMusic -> com.rocha.jancarlauncher.ui.builtin.MusicRoute(onBack = { screen = Screen.Home })
+            Screen.BuiltinVideo -> com.rocha.jancarlauncher.ui.builtin.VideoRoute(onBack = { screen = Screen.Home })
+            Screen.BuiltinGallery -> com.rocha.jancarlauncher.ui.builtin.GalleryRoute(onBack = { screen = Screen.Home })
+            Screen.BuiltinFiles -> com.rocha.jancarlauncher.ui.builtin.FilesRoute(onBack = { screen = Screen.Home })
+            Screen.BuiltinEq -> com.rocha.jancarlauncher.ui.builtin.EqRoute(onBack = { screen = Screen.Home })
+            Screen.ShortcutPicker -> com.rocha.jancarlauncher.ui.settings.ShortcutPickerRoute(
+                settings = settings,
+                shortcutId = shortcutPickerId ?: "radio",
+                onBack = { screen = Screen.Settings },
+            )
             Screen.Drawer -> DrawerScreen(
                 isDark = isDark,
                 gateway = gateway,
                 actions = actions,
                 onBack = { screen = Screen.Home },
+                hiddenEntries = hiddenDrawerIds,
             )
             }
         }

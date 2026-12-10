@@ -32,7 +32,7 @@ import com.rocha.jancarlauncher.ui.components.AppTile
 import com.rocha.jancarlauncher.ui.components.JIcon
 import com.rocha.jancarlauncher.ui.components.JIconButton
 import com.rocha.jancarlauncher.ui.components.OnPhotoSurfaces
-import com.rocha.jancarlauncher.ui.components.PhotoBackdrop
+import com.rocha.jancarlauncher.ui.components.CircuitBackdrop
 import com.rocha.jancarlauncher.ui.components.Pressable
 import com.rocha.jancarlauncher.ui.icons.JIcons
 import com.rocha.jancarlauncher.ui.theme.JTheme
@@ -77,17 +77,20 @@ fun DrawerScreen(
     gateway: PackageGateway,
     actions: UiActions,
     onBack: () -> Unit,
+    /** Itens escondidos nos Ajustes › Atalhos (ids da gaveta: gallery, video, files, bt_music, eq). */
+    hiddenEntries: Set<String> = emptySet(),
 ) {
     val c = JTheme.colors
     // Recalculado cada vez que a gaveta abre (apps podem ter sido instalados/desativados).
-    val availability = remember(gateway) { DrawerCatalog.entries.associate { it.id to DrawerCatalog.isAvailable(it, gateway) } }
-    val installed = DrawerCatalog.installedCount(gateway)
-    val items = DrawerCatalog.entries.map { e -> DrawerItem(e, availability.getValue(e.id)) { actions.openDrawerEntry(DrawerCatalog.resolved(e, gateway)) } }
+    val visibleEntries = DrawerCatalog.entries.filter { it.id !in hiddenEntries }
+    val availability = remember(gateway, hiddenEntries) { visibleEntries.associate { it.id to DrawerCatalog.isAvailable(it, gateway) } }
+    val installed = visibleEntries.count { it.url == null && DrawerCatalog.isInstalled(it, gateway) }
+    val items = visibleEntries.map { e -> DrawerItem(e, availability.getValue(e.id)) { actions.openDrawerEntry(DrawerCatalog.resolved(e, gateway)) } }
     // Versão escolhida na galeria (aba Gaveta).
     val style = screenStyles().drawer
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        PhotoBackdrop(dim = 0.84f)
+        CircuitBackdrop()
         OnPhotoSurfaces {
             // Tema claro: o véu da foto (84%) e os blocos (84%) são quase da mesma cor; borda mais forte e legenda mais escura
             // para os blocos e o "APP/SISTEMA" não sumirem (2026-12-06).

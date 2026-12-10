@@ -53,6 +53,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.osmdroid.android) // mapa com GPS (OpenStreetMap)
     implementation(libs.sceneview) // 3D dos veiculos (Filament/SceneView; modelos em assets/models)
+    implementation(libs.androidx.media3.exoplayer) // funcoes embutidas do tablet: radio, musica e video
+    implementation(libs.androidx.media3.ui) // PlayerView do video embutido
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

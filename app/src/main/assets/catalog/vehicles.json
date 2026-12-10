@@ -607,6 +607,86 @@
             "Roxo",
             "Verde-escuro"
           ]
+        },
+        {
+          "id": "fusca",
+          "name": "Fusca",
+          "bodyType": "sedan",
+          "years": [
+            1959,
+            1960,
+            1961,
+            1962,
+            1963,
+            1964,
+            1965,
+            1966,
+            1967,
+            1968,
+            1969,
+            1970,
+            1971,
+            1972,
+            1973,
+            1974,
+            1975,
+            1976,
+            1977,
+            1978,
+            1979,
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1993,
+            1994,
+            1995,
+            1996
+          ],
+          "generations": [
+            "Fusca 1200",
+            "Fusca 1300",
+            "Fusca 1500",
+            "Fusca 1600",
+            "Fusca Itamar"
+          ],
+          "versions": [
+            "1200",
+            "1300",
+            "1300 L",
+            "1500",
+            "1600",
+            "1600 S",
+            "Itamar 1600"
+          ],
+          "engines": [
+            "1.2 boxer",
+            "1.3 boxer",
+            "1.5 boxer",
+            "1.6 boxer"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Etanol"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
         }
       ]
     },

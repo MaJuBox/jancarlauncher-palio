@@ -9,7 +9,9 @@ object ScreenRestore {
     fun onRestore(saved: Screen?): Screen? = when (saved) {
         Screen.Dash, Screen.Car, Screen.Drawer, Screen.Settings, Screen.Obd, Screen.Library, Screen.Map,
         Screen.VehicleSelect, Screen.Car3d, Screen.TechPin, Screen.TechHome, Screen.TechDiagnosis,
-        Screen.TechClear, Screen.TechChangePin, Screen.TechHistory -> Screen.Home
+        Screen.TechClear, Screen.TechChangePin, Screen.TechHistory, Screen.BuiltinRadio, Screen.BuiltinMusic,
+        Screen.BuiltinVideo, Screen.BuiltinGallery, Screen.BuiltinFiles, Screen.BuiltinEq,
+        Screen.ShortcutPicker -> Screen.Home
         Screen.Off -> Screen.Welcome
         Screen.Home, Screen.Welcome, null -> saved
     }

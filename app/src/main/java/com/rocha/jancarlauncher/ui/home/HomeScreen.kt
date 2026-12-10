@@ -59,6 +59,8 @@ fun HomeScreen(
     /** Tema (arranjo) da Home; trocado pela galeria (segurar o botão de tema, ou pelo painel de brilho). */
     layout: HomeLayout = HomeLayout.Atual,
     onPresetChange: (ThemePreset) -> Unit = {},
+    /** Atalhos escondidos nos Ajustes › Atalhos (não aparecem na Home). */
+    hiddenApps: Set<String> = emptySet(),
 ) {
     val c = JTheme.colors
     var pickerOpen by remember { mutableStateOf(false) }
@@ -76,9 +78,10 @@ fun HomeScreen(
         onScreenOff = onScreenOff,
         onOpenAdbSettings = onOpenAdbSettings,
         onOpenSource = onOpenSource,
+        hiddenApps = hiddenApps,
     )
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        // Fundo: a foto real do carro, com o véu do tema (HomeWallpaper).
+        // Fundo: o circuito azul, com o véu do tema (HomeWallpaper). A foto do carro fica só no 3D.
         HomeWallpaper(layout = layout)
         // Sobre a foto, os botões ficam levemente translúcidos (o carro aparece por trás).
         CompositionLocalProvider(

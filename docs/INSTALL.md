@@ -127,7 +127,21 @@ e desligue a depuração sem fio nas configurações da central, se a tela exist
 - **Botão Home:** de qualquer app volta à Home do launcher.
 - **Crash:** reabre a Home automaticamente (máx. 3 por minuto).
 
-## 9. Verificado em
+## 9. Funções embutidas (tablet)
+
+No tablet os apps da central Jancar (rádio, música, vídeo, galeria, arquivos, EQ) não existem — por isso os botões diziam "não está instalado". O Mya Car agora tem essas funções dentro dele: se o app da central estiver instalado, o botão abre ele como antes; senão, abre a função embutida.
+
+- **Rádio:** rádio por internet (o tablet não tem FM). 17 estações prontas (Jovem Pan FM e News, Antena 1, Mix FM, 89 FM, Kiss FM, Alpha FM e Alpha MPB, Transamérica, CBN SP, BandNews FM, Energia 97, Metropolitana, Rádio Disney, BH FM, Super Rádio Tupi, Jovem Pan BH). Dá para adicionar, editar e remover estações (nome + URL do stream) na própria tela.
+- **Música:** músicas do aparelho, com play/pausa/próxima/anterior e volume.
+- **Vídeo:** vídeos do aparelho, com player próprio.
+- **Galeria:** fotos do aparelho em grade; toque abre em tela cheia.
+- **Arquivos:** navegador de pastas/arquivos — você escolhe a pasta uma vez; o arquivo abre com o visualizador do sistema.
+- **EQ:** equalizador da música/rádio (só liga depois que uma música ou rádio tocou pela primeira vez).
+- **Modo Auto / CarPlay:** continuam dizendo "não está instalado" — projeção é impossível no tablet, não há como inventar.
+- **Permissões:** ao abrir Música, Vídeo ou Galeria pela primeira vez, o app pede acesso aos arquivos de mídia (toque em "Permitir"). A rádio precisa de internet.
+- **Atalhos (Ajustes › Atalhos):** cada botão pode ser (a) a função do Mya Car, (b) um app que você escolher da lista de instalados (com "Buscar na Play Store" — se o app escolhido não estiver instalado, o botão abre a página dele na Play Store), ou (c) escondido da gaveta/Home.
+
+## 10. Verificado em
 
 Emulador Android 15 (API 35), tela 1024×600 a 160 dpi — **2026-11-05**, build debug:
 

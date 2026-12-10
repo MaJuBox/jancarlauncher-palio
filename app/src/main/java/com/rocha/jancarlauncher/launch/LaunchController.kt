@@ -10,6 +10,16 @@ class LaunchController(
 ) {
     fun open(target: AppTarget): LaunchResult = launcher.launch(target)
 
+    /** Abre um pacote qualquer pela intent de lançamento dele (app escolhido em Ajustes › Atalhos). */
+    fun openPackage(pkg: String, displayName: String = pkg): LaunchResult =
+        launcher.launch(AppTarget("custom-app", displayName, Kind.App, pkg, null))
+
+    /** Abre a página do pacote na Play Store. */
+    fun openPlayStore(pkg: String): LaunchResult = launcher.openPlayStore(pkg)
+
+    /** Abre a busca da Play Store. */
+    fun openPlayStoreSearch(query: String): LaunchResult = launcher.openPlayStoreSearch(query)
+
     fun openUrl(url: String): LaunchResult = launcher.openUrl(url)
 
     fun openAuto(userOverride: Projection? = null): LaunchResult {

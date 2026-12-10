@@ -54,7 +54,6 @@ import com.rocha.jancarlauncher.obd.ObdLogLines
 import com.rocha.jancarlauncher.obd.SensorChecklist
 import com.rocha.jancarlauncher.ui.components.JIconButton
 import com.rocha.jancarlauncher.ui.components.OnPhotoSurfaces
-import com.rocha.jancarlauncher.ui.components.PhotoBackdrop
 import com.rocha.jancarlauncher.ui.dash.dash
 import com.rocha.jancarlauncher.ui.icons.JIcons
 import com.rocha.jancarlauncher.ui.theme.Dimens

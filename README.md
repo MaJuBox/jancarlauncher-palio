@@ -49,6 +49,11 @@ O Mya Car mantém **todas as funções do JancarLauncher original** (Home com 10
 - **Antes e depois do reparo:** a Muse compara a leitura inicial com a nova leitura e explica o resultado (ex.: código não detectado na nova leitura é positivo, mas é preciso verificar o funcionamento e acompanhar se a falha retorna).
 - A Muse **não apaga códigos nem executa comandos** no veículo por conta própria — a decisão final é sempre do mecânico.
 
+### Funções embutidas (tablet) e atalhos
+- **No tablet, os botões da central que não existem abrem a função do Mya Car:** rádio por internet (17 estações prontas + as suas, com nome e URL), música local, vídeo local, galeria de fotos, arquivos e equalizador. Se o app da central estiver instalado, ele abre como antes.
+- **Modo Auto / CarPlay continuam avisando que não estão instalados** — projeção é impossível no tablet.
+- **Atalhos configuráveis (Ajustes › Atalhos):** cada botão usa a função do Mya Car, abre um app que você escolher (se não estiver instalado, abre a página dele na Play Store) ou some da gaveta/Home.
+
 ### Limites e segurança
 - O OBD2 genérico não acessa todos os módulos: ABS, airbag, transmissão, imobilizador, codificações e adaptações exigem protocolos e equipamentos específicos — o app não apresenta essas funções como disponíveis quando não são.
 - Não inventa dados de sensores, não executa comandos perigosos automaticamente e não altera parâmetros da ECU sem suporte específico e confirmação.

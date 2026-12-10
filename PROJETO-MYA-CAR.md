@@ -220,3 +220,37 @@ JANCAR LAUNCHER MULTIMARCAS — interface original preservada
   da prontidão segue o resumo público da J1979 (o documento pago da SAE não foi consultado).
 - Etapas 9–10 (testes com veículos/adaptadores reais e validação na Jancar 8227L Android 8.1)
   continuam pendentes — só com hardware real, pela Mayra.
+
+## Funções embutidas (tablet)
+
+Pedido da Mayra em 2026-12-10: no tablet os apps da central (rádio, música, vídeo, galeria,
+arquivos, EQ) não existem, então os botões diziam "não está instalado". Implementado (2026-12-10,
+local, sem push):
+
+- Quando o app da central está instalado, o botão abre ele como antes; senão, abre a tela embutida
+  do Mya Car (`ui/builtin/`): rádio por internet com Media3 ExoPlayer (17 estações prontas,
+  verificadas com curl em 2026-12-10 — HTTP 200 e Content-Type de áudio; a Band FM ficou fora
+  porque o stream é FLV, que o ExoPlayer não toca), música local via MediaStore, vídeo local
+  (ExoPlayer + PlayerView), galeria (grade + tela cheia), arquivos (SAF, a usuária escolhe a
+  pasta; abre com o visualizador do sistema) e equalizador (`android.media.audiofx.Equalizer`
+  na sessão de áudio do player embutido — só liga depois que algo tocou).
+- **Atalhos configuráveis** (Ajustes › Atalhos, `SettingsStore.shortcutModes`): por atalho,
+  EMBUTIDO (padrão), APP:<pacote> (lista de apps instalados via PackageManager + "buscar na
+  Play Store"; se o app não estiver instalado, o botão abre a página dele na Play Store) ou
+  OCULTO (o botão some da gaveta/Home).
+- **Modo Auto / CarPlay: sem função embutida** — projeção é impossível no tablet; continua a
+  mensagem de não instalado.
+- **Fundo das telas (versão final, 2026-12-10):** a foto do carro fica SÓ na tela do carro em 3D.
+  Todas as outras telas (Home, Painel, OBD, Gaveta, Ajustes, Sensores, Modo Técnico, Boas-vindas,
+  seletor de temas) usam o fundo de circuito azul (`bg_circuito.png`, com azul escuro #020633 por
+  trás). A foto continua nos assets para a biblioteca de carros.
+- **Cor do carro em 3D (bug, 2026-12-10):** trocar a cor caía no material errado (o vidro escuro
+  ficava vermelho — "nuvem vermelha"). Corrigido em `Car3dScreen.kt`: tenta o material de nome
+  "body" e, se não achar, usa o índice 0 do array de materiais (ordem do `tools/gen_glb.py`:
+  body=0, glass=1, tire=2); o fallback antigo por índice de instância renderizável foi removido.
+  Só "body" é recolorido — nunca "glass" nem "tire". O aviso de "cor não aplicada" só aparece
+  quando nenhum material "body" é encontrado.
+- Novas dependências: Media3 ExoPlayer 1.6.1 (a 1.7.x exige compileSdk 37 — não usar) e
+  media3-ui; permissões de mídia (API 33+) + `MODIFY_AUDIO_SETTINGS` (equalizador) no manifest.
+- Pendente de validação no build do GitHub Actions e no tablet (rádio, mídia local, EQ,
+  atalhos e o fundo de circuito nas telas).

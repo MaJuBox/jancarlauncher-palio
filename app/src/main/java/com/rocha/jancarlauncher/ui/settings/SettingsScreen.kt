@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.rocha.jancarlauncher.BuildConfig
 import com.rocha.jancarlauncher.ui.components.JIconButton
 import com.rocha.jancarlauncher.ui.components.OnPhotoSurfaces
-import com.rocha.jancarlauncher.ui.components.PhotoBackdrop
+import com.rocha.jancarlauncher.ui.components.CircuitBackdrop
 import com.rocha.jancarlauncher.ui.icons.JIcons
 import com.rocha.jancarlauncher.ui.theme.Dimens
 import com.rocha.jancarlauncher.ui.theme.JTheme
@@ -41,7 +41,7 @@ import com.rocha.jancarlauncher.ui.theme.JancarType
 fun SettingsScreen(onBack: () -> Unit, sections: List<@Composable () -> Unit>) {
     val c = JTheme.colors
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        PhotoBackdrop(dim = 0.86f)
+        CircuitBackdrop()
         OnPhotoSurfaces {
             Column(Modifier.fillMaxSize().padding(start = 64.dp, end = 64.dp, top = 36.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

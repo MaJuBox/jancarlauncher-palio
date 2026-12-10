@@ -53,7 +53,7 @@ import com.rocha.jancarlauncher.ui.theme.ScreenStyles
 /**
  * Galeria "Escolher tema": abre segurando o botão de tema da Home ou pelo painel de brilho. São 6 **pacotes** prontos
  * (pedido do dono, 2026-12-05: "no máximo 10 combinações pré-setadas, não quero ficar mudando cada tela"): cada um traz o
- * Home e as variações de Boas-vindas, Gaveta, Painel combinando. Miniatura = a foto do carro com o esquema do Home por
+ * Home e as variações de Boas-vindas, Gaveta, Painel combinando. Miniatura = o fundo de circuito com o esquema do Home por
  * cima; toque aplica tudo na hora e fica salvo.
  */
 @Composable
@@ -63,7 +63,7 @@ fun ThemePicker(
     onClose: () -> Unit,
 ) {
     val c = JTheme.colors
-    val photo = painterResource(R.drawable.home_wallpaper)
+    val backdrop = painterResource(R.drawable.bg_circuito)
     // D-pad: ao abrir, o foco vai para o cartão do tema atual (sem isso nenhum elemento ficava focado).
     val currentFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { currentFocus.requestFocus() }
@@ -74,7 +74,7 @@ fun ThemePicker(
             // Engole os toques: nada da Home por baixo reage com a galeria aberta.
             .noFocus().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Image(backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.88f)))
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +97,7 @@ fun ThemePicker(
                         ChoiceCard(
                             preset.layout.letter, preset.layout.label,
                             preset.layout.preview.map { ScreenStyles.Block(it.x, it.y, it.w, it.h, it.dark) },
-                            preset == current, true, photo,
+                            preset == current, true, backdrop,
                             Modifier.weight(1f).fillMaxHeight().then(if (preset == current) Modifier.focusRequester(currentFocus) else Modifier),
                         ) { onPick(preset) }
                     }
@@ -122,7 +122,7 @@ private fun ChoiceCard(
     preview: List<ScreenStyles.Block>,
     selected: Boolean,
     ready: Boolean,
-    photo: Painter,
+    backdrop: Painter,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -137,7 +137,7 @@ private fun ChoiceCard(
             .alpha(if (ready) 1f else 0.45f),
     ) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Color(0x730A0B0F)))
             Canvas(Modifier.fillMaxSize()) {
                 for (b in preview) {
