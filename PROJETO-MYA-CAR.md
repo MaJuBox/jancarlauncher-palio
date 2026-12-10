@@ -267,6 +267,29 @@ local, sem push):
   sedan 4,22 m, SUV 4,06 m, picape 4,41 m). A tela 3D usa a mesma lógica (`orbitCameraForBodyType`).
   Como os GLBs são binários, eles precisam ser enviados pelo navegador (o conector não envia
   binário) antes do rebuild no GitHub Actions.
+- **Foto do carro por cor no Painel (2026-12-10, ainda sem APK):** a Mayra não gostou nem do 3D
+  refeito e pediu imagens como as que ela fez no ChatGPT: uma foto por cor, e o seletor de cor
+  embaixo da tela troca a imagem — na tela aparece sempre UM carro só. O Painel
+  (`CarScreen.kt`, `CarPhotoOr3d` em `CarPhotoImage.kt`) agora carrega a foto dos assets em
+  `assets/car_images/<model-id>-<cor>.jpg` conforme o veículo ativo (ex.: `palio-vermelho.jpg`),
+  no mesmo quadro 372×210 dp do 3D, com o mesmo toque para abrir a fileira de cores. Mapeamento
+  das cores do app: Original→prata, Vermelho→vermelho, Preto→preto, Branco→branco,
+  Grafite→cinza, Azul-marinho→azul, Verde-escuro→verde. Azul-claro, Amarelo, Verde-limão,
+  Laranja, Rosa e Roxo ainda não têm foto — e qualquer modelo/cor sem foto cai para o modelo 3D
+  genérico, nunca deixando o espaço vazio. As fotos são JPG 900×450 (~55 KB cada).
+  A tela 3D separada ("Ver em 3D") não
+  mudou e continua com o modelo 3D genérico. Novas fotos entram copiando o arquivo com o padrão
+  de nome — sem mudar código. Fotos atuais (28 arquivos, ~1,8 MB no total): Palio 7 cores,
+  Gol 7, Fusca 7 e HB20 7. **Adicionar a foto pelo Painel (2026-12-10, ainda sem APK):** quando
+  o carro não tem foto (mostrando o 3D), um botão discreto "Adicionar foto" aparece abaixo do
+  quadro do carro; tocando nele abre o seletor de fotos do sistema e a foto escolhida é salva
+  no armazenamento interno em `filesDir/car_photos/<model-id>-<cor>.jpg` (redimensionada para no
+  máximo 900 px de largura, JPEG ~80, mesmo padrão das do assets) e aparece na hora. A foto da
+  usuária tem prioridade sobre a dos assets; se a foto na tela for dela, o botão vira "Trocar
+  foto" (escolher outra substitui). Fotos dos assets não têm botão de troca. Não foi preciso
+  permissão nova: o seletor de fotos (`PickVisualMedia`) não exige permissão em tempo de execução
+  no Android 13+ e cai para o seletor de arquivos nos mais antigos; o app já declara
+  `READ_MEDIA_IMAGES`.
 - Novas dependências: Media3 ExoPlayer 1.6.1 (a 1.7.x exige compileSdk 37 — não usar) e
   media3-ui; permissões de mídia (API 33+) + `MODIFY_AUDIO_SETTINGS` (equalizador) no manifest.
 - Pendente de validação no build do GitHub Actions e no tablet (rádio, mídia local, EQ,
