@@ -1,4 +1,4 @@
-# Instalação do JancarLauncher na central Jancar 8227L
+# Instalação do Mya Car na central Jancar 8227L
 
 Guia para instalar o launcher **sem root**. A central não tem seletor de launcher nas Configurações, então tudo é feito por ADB.
 
@@ -37,13 +37,13 @@ adb shell cmd package set-home-activity com.android.launcher3/com.jancar.launche
 
 Teste uma vez: defina o nosso (seção 4), aperte Home, rode o rollback, aperte Home de novo e confirme que voltou o launcher de fábrica.
 
-## 4. Definir o JancarLauncher como HOME
+## 4. Definir o Mya Car como HOME
 
 ```
 adb shell cmd package set-home-activity com.rocha.jancarlauncher/.MainActivity
 ```
 
-**Espere uns 30 segundos antes de reiniciar ou desligar a central.** O sistema grava essa preferência em disco com atraso: no emulador, reiniciar logo depois do comando perdeu a definição (apareceu o seletor "Usar JancarLauncher como Home"); esperando ~25 s ela sobreviveu ao reboot. Confira:
+**Espere uns 30 segundos antes de reiniciar ou desligar a central.** O sistema grava essa preferência em disco com atraso: no emulador, reiniciar logo depois do comando perdeu a definição (apareceu o seletor "Usar Mya Car como Home"); esperando ~25 s ela sobreviveu ao reboot. Confira:
 
 ```
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
@@ -114,7 +114,7 @@ e desligue a depuração sem fio nas configurações da central, se a tela exist
 
 | Sintoma | O que fazer |
 |---|---|
-| Aparece "Usar JancarLauncher como Home" | Escolha "Sempre" ou rode a seção 4 de novo e espere 30 s. |
+| Aparece "Usar Mya Car como Home" | Escolha "Sempre" ou rode a seção 4 de novo e espere 30 s. |
 | Tela do launcher quebrada ou travada | Rode o rollback (seção 3). Pelo botão físico de Home dá para voltar ao launcher de fábrica depois. |
 | ADB sem fio não conecta | `adb connect <IP_DA_CENTRAL>:5555`; se persistir, use ADB por USB. |
 | Quero desinstalar | Rode o rollback **primeiro**, depois `adb uninstall com.rocha.jancarlauncher`. |

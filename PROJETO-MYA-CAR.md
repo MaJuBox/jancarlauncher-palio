@@ -1,12 +1,12 @@
 # PROJETO Mya Car MULTIMARCAS
 
 Documento do projeto — especificação da Mayra (2026-12-10) + análise de viabilidade da Muse.
-Repositório: MaJuBox/jancarlauncher-palio. Base: adaptação JancarLauncher para o Palio
+Repositório: MaJuBox/jancarlauncher-palio. Base: adaptação do JancarLauncher (Rochafelip, MIT) para o Palio
 (que vira UM veículo do catálogo multimarcas). Nome do projeto: **Mya Car MULTIMARCAS**.
 
 ## Objetivo
 
-Transformar o Jancar Launcher em uma central multimídia automotiva multimarcas, com
+Transformar o Mya Car (baseado no JancarLauncher) em uma central multimídia automotiva multimarcas, com
 seleção de veículos em 3D, personalização e diagnóstico automotivo profissional,
 mantendo o visual original do launcher. Funciona inicialmente na central Jancar 8227L
 (Android 8.1, API 27, 2 GB RAM, 1024×600), com arquitetura preparada para futuras

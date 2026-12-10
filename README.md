@@ -1,17 +1,17 @@
 <div align="center">
 
-# 🚗 JancarLauncher
+# 🚗 Mya Car
 
-**Launcher Android sem root para centrais multimídia Jancar 8227L (MediaTek/Autochips AC8227L), feito para um VW Fox.**
+**Central multimídia automotiva multimarcas, sem root, para centrais Jancar 8227L (MediaTek/Autochips AC8227L) e tablets Android — com veículos em 3D, Modo Técnico para mecânicos e a Muse no diagnóstico.**
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![minSdk 27](https://img.shields.io/badge/minSdk-27%20(Android%208.1)-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/oreo)
 [![No Root](https://img.shields.io/badge/root-n%C3%A3o%20requer-informational)](#como-funciona-sem-root)
-[![Release](https://img.shields.io/github/v/release/Rochafelip/JancarLauncher)](https://github.com/Rochafelip/JancarLauncher/releases/latest)
+[![Build APK](https://github.com/MaJuBox/jancarlauncher-palio/actions/workflows/build-apk.yml/badge.svg)](https://github.com/MaJuBox/jancarlauncher-palio/actions/workflows/build-apk.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
-<img src="docs/screenshots/home.jpg" alt="Home do JancarLauncher com a foto do carro e o player" width="85%">
+<img src="docs/screenshots/home.jpg" alt="Home do Mya Car com a foto do carro e o player" width="85%">
 
 </div>
 
@@ -63,7 +63,7 @@ Centrais automotivas genéricas baseadas no chip **MediaTek/Autochips AC8227L** 
 - **Não têm root.** `ro.secure=1`, build `user`, boot verificado.
 - **Não existe seletor de launcher** nas Configurações: o app de fábrica é fixo, cheio de ícones que boa parte dos usuários nunca usa.
 
-O JancarLauncher substitui o launcher de fábrica por uma Home limpa com a foto do carro, um painel de instrumentos, diagnóstico pelo OBD-II e um player sempre à mão, **sem root**, usando só recursos padrão do Android e do ADB.
+O Mya Car substitui o launcher de fábrica por uma Home limpa com a foto do carro, um painel de instrumentos, diagnóstico pelo OBD-II e um player sempre à mão, **sem root**, usando só recursos padrão do Android e do ADB.
 
 ## Telas
 
@@ -270,7 +270,7 @@ Nada lê ou grava fora da sandbox do próprio app. Existe um comando de rollback
 
 ## Instalação na central
 
-Baixe o `app-release.apk` da [última release](https://github.com/Rochafelip/JancarLauncher/releases/latest). O guia completo, com pré-requisitos, permissões opcionais e rollback, está em **[`docs/INSTALL.md`](docs/INSTALL.md)**.
+Baixe o APK na aba [Actions](https://github.com/MaJuBox/jancarlauncher-palio/actions/workflows/build-apk.yml): escolha a execução mais recente do workflow "Build APK (Mya Car)" e baixe o artefato "mya-car-apk". O guia completo, com pré-requisitos, permissões opcionais e rollback, está em **[`docs/INSTALL.md`](docs/INSTALL.md)**.
 
 ```bash
 adb connect <IP_DA_CENTRAL>:5555

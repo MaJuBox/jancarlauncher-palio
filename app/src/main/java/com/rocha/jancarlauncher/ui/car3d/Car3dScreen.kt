@@ -258,7 +258,7 @@ private fun applyBodyColor(instance: ModelInstance, color: Color): Boolean {
 
 /** Instancias de material da lataria: por nome do material, ou por no "body". */
 private fun bodyMaterialInstances(instance: ModelInstance): List<MaterialInstance> {
-    val all = instance.materialInstances.values.flatten()
+    val all = instance.materialInstances.toList()
     val byName = all.filter {
         it.name == BODY_MATERIAL_NAME || it.material.name == BODY_MATERIAL_NAME
     }
@@ -268,6 +268,6 @@ private fun bodyMaterialInstances(instance: ModelInstance): List<MaterialInstanc
     return instance.renderableEntities
         .filter { asset.getName(it) == BODY_MATERIAL_NAME }
         .mapNotNull { entity ->
-            instance.materialInstances[instance.renderableManager.getInstance(entity)]
-        }.flatten()
+            instance.materialInstances.getOrNull(instance.renderableManager.getInstance(entity))
+        }
 }

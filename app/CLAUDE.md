@@ -1,4 +1,6 @@
-# JancarLauncher — contexto do projeto
+# Mya Car — contexto do projeto
+
+> Nome do projeto padronizado para **Mya Car** em 2026-12-10 (antes JancarLauncher, de Rochafelip, MIT). "Jancar 8227L" continua sendo o modelo da central; o pacote interno (`com.rocha.jancarlauncher`) e os nomes de classes não mudaram.
 
 Launcher Android minimalista para a central automotiva **Jancar 8227L**, substituindo o launcher de fábrica (que não tem root e não permite troca de launcher pelas Configurações normais). Objetivo: abrir direto nas funções usadas no dia a dia — Android Auto/CarPlay, Rádio, Música, Chamadas — mais um conjunto pequeno de atalhos de sistema, tudo num visual minimalista inspirado na lataria prata do carro do usuário (um VW Fox) e nos faróis de LED (acento azul-aço frio).
 

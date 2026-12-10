@@ -1,11 +1,12 @@
-JancarLauncher — variante Palio Fire 1.0 16V 2001 prata
-=====================================================
+Mya Car — central multimídia multimarcas (base Palio Fire 1.0 16V 2001 prata)
+=========================================================================
 
 O que é este arquivo
 --------------------
-Código-fonte completo do JancarLauncher (projeto original de
-Rochafelip, licença MIT) adaptado para o Fiat Palio Fire 1.0 16V
-2001 prata, para usar num tablet com internet no carro.
+Código-fonte completo do Mya Car, baseado no JancarLauncher
+(projeto original de Rochafelip, licença MIT), adaptado para o
+Fiat Palio Fire 1.0 16V 2001 prata, para usar num tablet com
+internet no carro.
 
 O que mudou em relação ao original (feito para um VW Fox):
 - Foto do carro na Home: Palio Fire prata (3/4 frontal, sem placa)
@@ -24,15 +25,18 @@ O que mudou em relação ao original (feito para um VW Fox):
   temperatura, códigos de falha) para enviar para a Muse
 - O app AVISA sobre velocidade, mas NÃO segura o carro
   fisicamente — nenhum app com ELM327 corta a aceleração.
+- Agora é o Mya Car MULTIMARCAS: catálogo multimarcas, veículos
+  em 3D, Modo Técnico com PIN para mecânicos e relatório para a
+  Muse (veja PROJETO-MYA-CAR.md).
 
 Como gerar o APK (o ZIP não instala direto no tablet)
 -----------------------------------------------------
 Opção 1 — sem PC, pelo GitHub (recomendado):
 1. Crie um repositório no GitHub e suba todo o conteúdo deste ZIP.
-2. Abra a aba "Actions", escolha "Build APK (Palio)" e clique
+2. Abra a aba "Actions", escolha "Build APK (Mya Car)" e clique
    em "Run workflow".
 3. Quando terminar, baixe o APK em "Artifacts"
-   (jancarlauncher-palio-apk).
+   (mya-car-apk).
 
 Opção 2 — no PC com Android Studio:
 1. Abra a pasta no Android Studio (ou rode ./gradlew assembleDebug
@@ -40,10 +44,7 @@ Opção 2 — no PC com Android Studio:
 2. O APK sai em app/build/outputs/apk/debug/app-debug.apk
    (ou release, com ./gradlew assembleRelease).
 
-Se o build reclamar da plataforma Android 37:
-o projeto usa compileSdk 37, que ainda não está no SDK público
-(só até a 36). Ajuste em app/build.gradle.kts o compileSdk de 37
-para 36 e compile novamente.
+O projeto usa compileSdk 36, que existe no SDK público.
 
 Como instalar o APK no tablet (sem PC, depois de compilado)
 -----------------------------------------------------------
