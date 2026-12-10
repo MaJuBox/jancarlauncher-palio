@@ -7,6 +7,8 @@
     <!-- OBD-II pelo ELM327 Bluetooth pareado (Painel: consumo). Na central (API 27) bastam BLUETOOTH/ADMIN. -->
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Descobrir o ELM327 no Android 12+: sem ele, "Procurar adaptadores" não acha nada. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <!-- Faixa do Painel sobre o Android Auto (overlay/AutoOverlay). Concedidas por adb, ver docs/INSTALL.md 5.2:
          appops set com.rocha.jancarlauncher SYSTEM_ALERT_WINDOW allow / GET_USAGE_STATS allow -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

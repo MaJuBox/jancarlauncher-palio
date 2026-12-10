@@ -1,9 +1,15 @@
 package com.rocha.jancarlauncher.ui.obdclient
 
 import com.rocha.jancarlauncher.ui.components.focusRing
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +49,7 @@ import com.rocha.jancarlauncher.obd.AdapterFinder
 import com.rocha.jancarlauncher.obd.Found
 import com.rocha.jancarlauncher.obd.Mark
 import com.rocha.jancarlauncher.obd.ObdClient
+import com.rocha.jancarlauncher.obd.ObdProblem
 import com.rocha.jancarlauncher.obd.ObdLogLines
 import com.rocha.jancarlauncher.obd.SensorChecklist
 import com.rocha.jancarlauncher.ui.components.JIconButton
@@ -79,7 +86,13 @@ fun ObdConnectionTab() {
     // Voltar das Configurações de Bluetooth do Android: relê os pareados (a lista não avisa sozinha).
     var resumes by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumes++ }
-    val bonded = remember(finderState.found, chosen, resumes) { AdapterChoice.order(finder.bonded(), chosen?.first) }
+    // Pedir as permissões de Bluetooth em tempo de execução (no tablet, Android 12+,
+    // o app nasce sem elas e a tela fica em "Sem permissão de Bluetooth" sem botão para resolver).
+    var permissionTick by remember { mutableIntStateOf(0) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permissionTick++
+    }
+    val bonded = remember(finderState.found, chosen, resumes, permissionTick) { AdapterChoice.order(finder.bonded(), chosen?.first) }
     // Linhas do registro: relidas quando o estado do OBD muda (conectou, caiu, escolheu...).
     val logLines = remember(live.status, live.problem, chosen, finderState.message) { ObdLogLines.recent(app.log.lines()) }
 
@@ -99,8 +112,28 @@ fun ObdConnectionTab() {
             try { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             catch (_: ActivityNotFoundException) { }
         },
+        showPermissionButton = live.problem == ObdProblem.NoPermission || !hasObdPermissions(context),
+        onRequestPermission = { permissionLauncher.launch(obdPermissions(context)) },
     )
 }
+
+/** Permissões que o OBD precisa: no Android 12+ são as de Bluetooth (runtime); antes, a localização. */
+private fun obdPermissions(context: android.content.Context): Array<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        arrayOf(
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        )
+    } else {
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+/** `true` quando todas as permissões do OBD já foram concedidas. */
+private fun hasObdPermissions(context: android.content.Context): Boolean =
+    obdPermissions(context).all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
 
 /** O desenho da aba, sem dependência do app (a prévia de debug o usa com estados falsos). */
 @Composable
@@ -117,8 +150,10 @@ fun ObdConnectionBody(
     onSearch: () -> Unit,
     onPair: (Found) -> Unit,
     onBluetoothSettings: () -> Unit,
+    showPermissionButton: Boolean = false,
+    onRequestPermission: () -> Unit = {},
 ) {
-    ConnectionCard(live, chosenAddress, bonded, finder, canSearch, onReconnect, onForget, onChoose, onSearch, onPair, onBluetoothSettings)
+    ConnectionCard(live, chosenAddress, bonded, finder, canSearch, onReconnect, onForget, onChoose, onSearch, onPair, onBluetoothSettings, showPermissionButton, onRequestPermission)
     EventsCard(logLines)
 }
 
@@ -139,6 +174,7 @@ private fun ConnectionCard(
     live: ObdClient.Live, chosenAddress: String?, bonded: List<Found>, finder: AdapterFinder.State, canSearch: Boolean,
     onReconnect: () -> Unit, onForget: () -> Unit, onChoose: (Found) -> Unit, onSearch: () -> Unit,
     onPair: (Found) -> Unit, onBluetoothSettings: () -> Unit,
+    showPermissionButton: Boolean = false, onRequestPermission: () -> Unit = {},
 ) {
     val c = JTheme.colors
     val (dot, text) = stateLine(live)
@@ -153,6 +189,7 @@ private fun ConnectionCard(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (showPermissionButton) Btn("Permitir Bluetooth", true, onRequestPermission)
             Btn("Reconectar", true, onReconnect)
             Btn("Trocar adaptador", chosenAddress != null, onForget)
             Btn("Configurações de Bluetooth", true, onBluetoothSettings)
