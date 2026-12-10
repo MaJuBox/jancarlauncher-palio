@@ -48,7 +48,7 @@ class MuseReportTest {
         assertTrue(text.contains("Nível de combustível"))
         assertTrue(text.contains("Avanço de ignição"))
         assertTrue(text.contains("Falha registrada: P0133"))
-        assertTrue(text.contains("o app NÃO apaga códigos"))
+        assertTrue(text.contains("a limpeza só acontece no Modo Técnico"))
         assertFalse(text.contains("null"))
     }
 
@@ -58,5 +58,67 @@ class MuseReportTest {
         assertTrue(text.contains("Nenhuma viagem registrada ainda"))
         assertTrue(text.contains("Nenhuma leitura de falhas ainda"))
         assertTrue(text.contains("VIN: não lido"))
+    }
+
+    private fun technicalScan(t: Long, codes: List<String>) = TechnicalScan(
+        wallMs = t,
+        protocol = "ISO 9141-2",
+        mil = MilStatus(true, codes.size),
+        confirmed = codes,
+        pending = emptyList(),
+        permanent = null,
+        freezeFrame = "RPM 1200 · água 88 °C",
+        readiness = Readiness(true, codes.size, listOf(Monitor("Catalisador", true, true), Monitor("Evap", true, false))),
+        sensors = mapOf(0x0C to 1200f, 0x05 to 88f),
+    )
+
+    @Test fun build_withTechnicalScan_hasTechnicalSection() {
+        val previous = listOf(
+            DiagnosisRecord(
+                id = "1-1", wallMs = 1_699_000_000_000L, vehicleLabel = "Fiat Palio Fire 1.0 16V 2001",
+                codesBefore = listOf("P0301"), codesAfter = emptyList(), sensors = emptyMap(), freezeFrame = null,
+                readinessText = null, symptoms = "Falha em marcha lenta", repairs = "Vela trocada",
+                clearOutcome = "CLEARED", notes = "",
+            ),
+        )
+        val text = MuseReport.build(
+            input().copy(
+                technicalScan = technicalScan(1_700_000_000_000L, listOf("P0301")),
+                previousDiagnoses = previous,
+                codeDescriptions = mapOf("P0301" to "Falha de combustão no cilindro 1"),
+                symptoms = "Falha em marcha lenta com motor frio",
+                tests = "Vela e bobina do cilindro 1 conferidas",
+            ),
+            nowMs = 1_700_000_200_000L,
+        )
+        assertTrue(text.contains("MODO TÉCNICO (DIAGNÓSTICO)"))
+        assertTrue(text.contains("DADOS CONFIRMADOS (recebidos do veículo)"))
+        assertTrue(text.contains("ISO 9141-2"))
+        assertTrue(text.contains("P0301 (confirmado): Falha de combustão no cilindro 1"))
+        assertTrue(text.contains("RPM 1200 · água 88 °C"))
+        assertTrue(text.contains("1/2 monitores completos"))
+        assertTrue(text.contains("Giro do motor"))
+        assertTrue(text.contains("Falha em marcha lenta com motor frio"))
+        assertTrue(text.contains("Vela e bobina do cilindro 1 conferidas"))
+        assertTrue(text.contains("distinga dados confirmados"))
+        assertTrue(text.contains("HISTÓRICO (diagnósticos anteriores)"))
+        assertTrue(text.contains("Vela trocada"))
+        assertFalse(text.contains("mya123"))
+        assertFalse(text.contains("null"))
+    }
+
+    @Test fun build_withBeforeAfter_comparesCodes() {
+        val text = MuseReport.build(
+            input().copy(
+                beforeAfter = technicalScan(1_700_000_000_000L, listOf("P0301", "P0171")) to
+                    technicalScan(1_700_000_100_000L, listOf("P0171")),
+            ),
+            nowMs = 1_700_000_200_000L,
+        )
+        assertTrue(text.contains("ANTES / DEPOIS DO REPARO"))
+        assertTrue(text.contains("Sumiram na nova leitura: P0301"))
+        assertTrue(text.contains("Continuam: P0171"))
+        assertTrue(text.contains("Código não detectado na nova leitura é um resultado positivo, mas é preciso verificar o funcionamento do motor e acompanhar se a falha retorna."))
+        assertFalse(text.contains("null"))
     }
 }

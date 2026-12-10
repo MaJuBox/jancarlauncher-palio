@@ -199,12 +199,14 @@ private fun SettingsButtonSmall(label: String, onClick: () -> Unit, accent: Bool
 
 /** Foto de um carro da biblioteca (asset), carregada fora da thread da tela. */
 @Composable
-private fun rememberCarAsset(asset: String) = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, asset) {
+private fun rememberCarAsset(asset: String): androidx.compose.ui.graphics.ImageBitmap? {
     val context = LocalContext.current.applicationContext
-    value = withContext(Dispatchers.IO) {
-        runCatching { context.assets.open(asset).use { BitmapFactory.decodeStream(it) } }.getOrNull()?.asImageBitmap()
-    }
-}.value
+    return produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, asset) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { context.assets.open(asset).use { BitmapFactory.decodeStream(it) } }.getOrNull()?.asImageBitmap()
+        }
+    }.value
+}
 
 /** Foto importada da galeria (arquivo interno), se existir. */
 @Composable

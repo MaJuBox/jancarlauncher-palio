@@ -94,6 +94,8 @@ fun MapRoute(onBack: () -> Unit) {
         onDispose { tracker.stop() }
     }
     val speed = obdLive.speedKmh ?: position?.let { tracker.lastSpeedKmh() }
+    // Cópia local: `roadLimit` é propriedade delegada e o smart cast não vale dentro do `when`.
+    val limit = roadLimit
     val mapView = remember {
         Configuration.getInstance().userAgentValue = "JancarLauncher-Palio/1.0"
         MapView(context).apply {
@@ -132,7 +134,7 @@ fun MapRoute(onBack: () -> Unit) {
                 )
                 BasicText(
                     when {
-                        roadLimit != null -> "Limite ${roadLimit.limit} km/h · ${RoadLimit.sourceLabel(roadLimit.source)}"
+                        limit != null -> "Limite ${limit.limit} km/h · ${RoadLimit.sourceLabel(limit.source)}"
                         userLimit != null -> "Limite $userLimit km/h · configurado"
                         else -> "Sem limite conhecido"
                     },

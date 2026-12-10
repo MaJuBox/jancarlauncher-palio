@@ -8,6 +8,7 @@ import com.rocha.jancarlauncher.boot.CrashRestarter
 import com.rocha.jancarlauncher.can.CanBusClient
 import com.rocha.jancarlauncher.can.JancarCarClient
 import com.rocha.jancarlauncher.media.JancarMediaClient
+import com.rocha.jancarlauncher.obd.DiagnosisHistory
 import com.rocha.jancarlauncher.obd.DtcCatalog
 import com.rocha.jancarlauncher.obd.HealthMonitor
 import com.rocha.jancarlauncher.obd.ScanHistory
@@ -76,6 +77,9 @@ class JancarApp : Application() {
 
     // Scanner de falhas: últimas leituras e a tabela própria de códigos em português.
     val scanHistory: ScanHistory by lazy { ScanHistory(File(filesDir, "obd")) }
+
+    // Histórico de diagnósticos do Modo Técnico (etapas 7–8): veículo, códigos, sensores e reparos.
+    val diagnosisHistory: DiagnosisHistory by lazy { DiagnosisHistory(File(filesDir, "obd")) }
     val dtcCatalog: DtcCatalog by lazy {
         DtcCatalog(runCatching { assets.open("obd/dtc_pt.json").bufferedReader().use { it.readText() } }.getOrDefault("{}"))
     }

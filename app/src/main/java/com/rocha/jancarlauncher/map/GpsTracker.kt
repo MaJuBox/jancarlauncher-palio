@@ -25,9 +25,10 @@ class GpsTracker(context: Context) {
 
     /** Última posição conhecida (GPS, senão rede); `null` = sem permissão ou sem posição. */
     fun lastLocation(): Location? {
-        if (!hasPermission() || lm == null) return null
+        if (!hasPermission()) return null
+        val manager = lm ?: return null
         return listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .maxByOrNull { it.time }
     }
 
@@ -40,14 +41,16 @@ class GpsTracker(context: Context) {
 
     /** Atualizações de posição (GPS, a cada 2 s ou 5 m); sem permissão = não faz nada. */
     fun start(onLocation: (Location) -> Unit) {
-        if (!hasPermission() || lm == null || listener != null) return
+        if (!hasPermission()) return
+        val manager = lm ?: return
+        if (listener != null) return
         val l = object : LocationListener {
             override fun onLocationChanged(location: Location) = onLocation(location)
             @Deprecated("Deprecated in Java")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         listener = l
-        runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000, 5f, l) }
+        runCatching { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000, 5f, l) }
     }
 
     fun stop() {

@@ -3,6 +3,7 @@ package com.rocha.jancarlauncher.settings
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.PreferencesSerializer
+import com.rocha.jancarlauncher.catalog.VehicleCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -160,5 +161,42 @@ class SettingsStoreTest {
         assertFalse(store.presetsApplied.first())
         store.applyPreset("Atual", emptyMap())
         assertTrue(store.presetsApplied.first())
+    }
+
+    // ---- Veículos (Mya Car MULTIMARCAS, etapa 2) ----
+
+    private val palio = VehicleCatalog.defaultVehicle()
+    private val gol = palio.copy(
+        id = "gol-2012", brandId = "volkswagen", brandName = "Volkswagen",
+        modelId = "gol", modelName = "Gol", year = 2012, generation = "G5",
+        version = "1.0", engine = "1.0 8V", color = "Branco",
+    )
+
+    @Test fun vehicles_defaultEmpty_andActiveIdNull() = runBlocking {
+        assertTrue(store.vehicles.first().isEmpty())
+        assertNull(store.activeVehicleId.first())
+    }
+
+    @Test fun vehicles_saveListsAndActivePersists() = runBlocking {
+        store.saveVehicle(palio)
+        store.saveVehicle(gol)
+        assertEquals(listOf(palio, gol), store.vehicles.first())
+        store.setActiveVehicle(gol.id)
+        assertEquals(gol.id, store.activeVehicleId.first())
+        // Salvar de novo o mesmo id substitui, não duplica.
+        store.saveVehicle(gol.copy(color = "Vermelho"))
+        assertEquals(2, store.vehicles.first().size)
+        assertEquals("Vermelho", store.vehicles.first().last().color)
+    }
+
+    @Test fun vehicles_deleteRemovesAndClearsActiveWhenItWasActive() = runBlocking {
+        store.saveVehicle(palio)
+        store.saveVehicle(gol)
+        store.setActiveVehicle(gol.id)
+        store.deleteVehicle(gol.id)
+        assertEquals(listOf(palio), store.vehicles.first())
+        assertNull(store.activeVehicleId.first())
+        store.deleteVehicle(palio.id)
+        assertTrue(store.vehicles.first().isEmpty())
     }
 }

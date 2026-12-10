@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.osmdroid.android) // mapa com GPS (OpenStreetMap)
+    implementation(libs.sceneview) // 3D dos veiculos (Filament/SceneView; modelos em assets/models)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

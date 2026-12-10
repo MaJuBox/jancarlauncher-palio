@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +38,23 @@ import androidx.compose.ui.unit.dp
 import com.rocha.jancarlauncher.launch.AppTargets
 import com.rocha.jancarlauncher.launch.PackageGateway
 import com.rocha.jancarlauncher.launch.SettingsActions
+import com.rocha.jancarlauncher.catalog.SavedVehicle
+import com.rocha.jancarlauncher.catalog.VehicleStore
+import com.rocha.jancarlauncher.obd.MuseShare
+import com.rocha.jancarlauncher.obd.ScanResult
+import com.rocha.jancarlauncher.obd.TechnicalScan
+import com.rocha.jancarlauncher.obd.fromTechnicalScan
+import com.rocha.jancarlauncher.security.PinStore
+import com.rocha.jancarlauncher.ui.car3d.Car3dRoute
+import com.rocha.jancarlauncher.ui.car3d.CarPaint
+import com.rocha.jancarlauncher.ui.catalog.VehicleSelectRoute
+import com.rocha.jancarlauncher.ui.history.DiagnosisHistoryRoute
+import com.rocha.jancarlauncher.ui.tech.ChangePinRoute
+import com.rocha.jancarlauncher.ui.tech.ClearCodesRoute
+import com.rocha.jancarlauncher.ui.tech.DiagnosisRoute
+import com.rocha.jancarlauncher.ui.tech.TechnicalHomeRoute
+import com.rocha.jancarlauncher.ui.tech.TechnicalPinRoute
+import com.rocha.jancarlauncher.ui.tech.TechnicalSession
 import com.rocha.jancarlauncher.ui.components.JIcon
 import com.rocha.jancarlauncher.ui.icons.JIcons
 import com.rocha.jancarlauncher.voice.VoiceCommand
@@ -87,6 +105,12 @@ fun AppRoot(
     // Versões das outras telas (abas da galeria), para todas as telas lerem via LocalScreenStyles.
     val stylePrefs by settings.screenStyles.collectAsState(initial = emptyMap())
     val screenStyles = com.rocha.jancarlauncher.ui.theme.ScreenStyles.fromPrefs(stylePrefs)
+    // Veículo em uso (Mya Car MULTIMARCAS): o ativo salvo, ou o Palio padrão.
+    val vehicleStore = remember(settings) { VehicleStore(settings) }
+    val savedVehicles by settings.vehicles.collectAsState(initial = emptyList())
+    val activeVehicleId by settings.activeVehicleId.collectAsState(initial = null)
+    val activeVehicle = remember(savedVehicles, activeVehicleId) { vehicleStore.resolveActive(savedVehicles, activeVehicleId) }
+    val vehicleLabel = "${activeVehicle.brandName} ${activeVehicle.modelName} · ${activeVehicle.year} · ${activeVehicle.version}"
     // Ao recriar a activity, nunca volta direto no Painel/Gaveta/tela apagada (ver ScreenRestore).
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen?>(null) }
     var brightnessOpen by rememberSaveable { mutableStateOf(false) }
@@ -94,6 +118,12 @@ fun AppRoot(
     var obdReturn by remember { mutableStateOf<Screen>(Screen.Settings) }
     // Para onde volta a biblioteca de carros: Carro (de onde abre) ou Ajustes.
     var libraryReturn by remember { mutableStateOf<Screen>(Screen.Car) }
+    // Para onde volta o Modo Técnico (sempre Ajustes, de onde abre).
+    var techReturn by remember { mutableStateOf<Screen>(Screen.Settings) }
+    // Veículo escolhido para ver em 3D (da tela Meus veículos).
+    var car3dVehicle by remember { mutableStateOf<SavedVehicle?>(null) }
+    // Leitura atual para a tela de apagar erros (vem do diagnóstico).
+    var clearScan by remember { mutableStateOf<ScanResult?>(null) }
     // Ajustes › Escolher tema: volta à Home e abre a galeria (consumido pela Home).
     var themesRequest by remember { mutableStateOf(false) }
     var brightnessPercent by remember { mutableIntStateOf(brightness.currentSystemPercent()) }
@@ -212,7 +242,7 @@ fun AppRoot(
     LaunchedEffect(Unit) {
         if (!settings.speedLimitDefaultApplied.first()) {
             settings.setSpeedLimit(80)
-            settings.setSpeedLimitDefaultApplied(true)
+            settings.setSpeedLimitDefaultApplied()
         }
     }
     // Tema removido (2026-12-06, "diminuir pra 6 temas"): quem o tinha salvo recebe o pacote inteiro do parecido
@@ -335,6 +365,15 @@ fun AppRoot(
             screen == Screen.Obd -> screen = obdReturn
             screen == Screen.Map -> screen = Screen.Dash
             screen == Screen.Library -> screen = libraryReturn
+            screen == Screen.VehicleSelect -> screen = Screen.Settings
+            screen == Screen.Car3d -> screen = Screen.VehicleSelect
+            screen == Screen.TechPin -> screen = techReturn
+            // Sair do Modo Técnico bloqueia a sessão (o PIN é pedido de novo na próxima entrada).
+            screen == Screen.TechHome -> { TechnicalSession.lock(); screen = techReturn }
+            screen == Screen.TechDiagnosis -> screen = Screen.TechHome
+            screen == Screen.TechClear -> screen = Screen.TechDiagnosis
+            screen == Screen.TechChangePin -> screen = Screen.TechHome
+            screen == Screen.TechHistory -> screen = Screen.TechHome
             // Home/Boas-vindas: a tela inicial não "sai" com o botão voltar.
         }
     }
@@ -359,6 +398,7 @@ fun AppRoot(
     // Controle por voz do próprio app (botão flutuante de microfone): um toque, uma frase, uma ação — sem sair da
     // tela do carro e sem abrir o navegador. Sem palavra de ativação e sem escuta contínua (ver README).
     val context = androidx.compose.ui.platform.LocalContext.current
+    val pinStore = remember { PinStore(context) }
     val voiceRecognizer = remember { VoiceCommandRecognizer(context) }
     var voiceListening by remember { mutableStateOf(false) }
     fun runVoiceCommand(command: VoiceCommand) {
@@ -455,6 +495,81 @@ fun AppRoot(
             Screen.Obd -> com.rocha.jancarlauncher.ui.obd.ObdRoute(onBack = { screen = obdReturn })
             Screen.Car -> CarRoute(onBack = { screen = Screen.Dash }, onOpenLibrary = { libraryReturn = Screen.Car; screen = Screen.Library })
             Screen.Library -> com.rocha.jancarlauncher.ui.car3d.LibraryRoute(onBack = { screen = libraryReturn })
+            // Mya Car MULTIMARCAS: seleção de veículos e 3D genérico (a Home não muda — entram pelos Ajustes).
+            Screen.VehicleSelect -> VehicleSelectRoute(
+                settings = settings,
+                onBack = { screen = Screen.Settings },
+                onOpen3d = { v -> car3dVehicle = v; screen = Screen.Car3d },
+            )
+            Screen.Car3d -> {
+                val v = car3dVehicle ?: activeVehicle
+                Car3dRoute(
+                    bodyType = v.bodyType.name.lowercase(),
+                    colorArgb = CarPaint.fromName(v.color).swatch ?: 0xFFC8C8C8L,
+                    title = "${v.brandName} ${v.modelName}",
+                    onBack = { screen = Screen.VehicleSelect },
+                )
+            }
+            // Modo Técnico: PIN → menu → diagnóstico / apagar / histórico / trocar PIN.
+            Screen.TechPin -> TechnicalPinRoute(
+                pinStore = pinStore,
+                onUnlocked = { screen = Screen.TechHome },
+                onBack = { screen = techReturn },
+            )
+            Screen.TechHome -> TechnicalHomeRoute(
+                vehicleLabel = vehicleLabel,
+                onOpenDiagnosis = { screen = Screen.TechDiagnosis },
+                onOpenHistory = { screen = Screen.TechHistory },
+                onChangePin = { screen = Screen.TechChangePin },
+                onExit = { TechnicalSession.lock(); screen = techReturn },
+                onOpenClear = { if (clearScan != null) screen = Screen.TechClear else screen = Screen.TechDiagnosis },
+            )
+            Screen.TechDiagnosis -> DiagnosisRoute(
+                obd = obd,
+                vehicleLabel = vehicleLabel,
+                onSave = { scan, symptoms, repairs ->
+                    scope.launch {
+                        appForLog.diagnosisHistory.add(fromTechnicalScan(vehicleLabel, scan, symptoms, repairs))
+                        Toast.makeText(context, "Diagnóstico salvo no histórico.", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onBack = { screen = Screen.TechHome },
+                onOpenClear = { s -> clearScan = s; screen = Screen.TechClear },
+            )
+            Screen.TechClear -> ClearCodesRoute(
+                obd = obd,
+                lastScan = clearScan,
+                onBack = { screen = Screen.TechDiagnosis },
+            )
+            Screen.TechChangePin -> ChangePinRoute(
+                pinStore = pinStore,
+                onBack = { screen = Screen.TechHome },
+            )
+            Screen.TechHistory -> DiagnosisHistoryRoute(
+                history = appForLog.diagnosisHistory,
+                onOpenReport = { record ->
+                    scope.launch {
+                        val scan = TechnicalScan(
+                            wallMs = record.wallMs,
+                            protocol = null,
+                            mil = null,
+                            confirmed = record.codesBefore,
+                            pending = emptyList(),
+                            permanent = null,
+                            freezeFrame = record.freezeFrame,
+                            readiness = null,
+                            sensors = record.sensors,
+                        )
+                        val ok = MuseShare.shareTechnicalReport(
+                            context, appForLog, scan, record.vehicleLabel,
+                            appForLog.diagnosisHistory.list(),
+                            symptoms = record.symptoms, tests = record.repairs,
+                        )
+                        if (!ok) Toast.makeText(context, "Não consegui abrir o compartilhamento.", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onBack = { screen = Screen.TechHome },
+            )
             Screen.Settings -> com.rocha.jancarlauncher.ui.settings.SettingsScreen(
                 onBack = { screen = Screen.Home },
                 sections = listOf(
@@ -467,6 +582,8 @@ fun AppRoot(
                     { com.rocha.jancarlauncher.ui.settings.SettingsGroup("Carro") },
                     { com.rocha.jancarlauncher.ui.settings.ObdSection(onOpen = { obdReturn = Screen.Settings; screen = Screen.Obd }) },
                     { com.rocha.jancarlauncher.ui.settings.LibrarySection(onOpen = { libraryReturn = Screen.Settings; screen = Screen.Library }) },
+                    { com.rocha.jancarlauncher.ui.settings.VehicleSection(onOpen = { screen = Screen.VehicleSelect }) },
+                    { com.rocha.jancarlauncher.ui.settings.TechnicalSection(onOpen = { techReturn = Screen.Settings; screen = Screen.TechPin }) },
                     { com.rocha.jancarlauncher.ui.settings.MuseReportSection() },
                     { com.rocha.jancarlauncher.ui.settings.MusicResumeSection() },
                     { com.rocha.jancarlauncher.ui.settings.WheelKeysSection() },

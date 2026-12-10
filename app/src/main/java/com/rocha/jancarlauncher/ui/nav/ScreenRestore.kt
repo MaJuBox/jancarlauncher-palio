@@ -7,7 +7,9 @@ package com.rocha.jancarlauncher.ui.nav
  */
 object ScreenRestore {
     fun onRestore(saved: Screen?): Screen? = when (saved) {
-        Screen.Dash, Screen.Car, Screen.Drawer, Screen.Settings, Screen.Obd, Screen.Library, Screen.Map -> Screen.Home
+        Screen.Dash, Screen.Car, Screen.Drawer, Screen.Settings, Screen.Obd, Screen.Library, Screen.Map,
+        Screen.VehicleSelect, Screen.Car3d, Screen.TechPin, Screen.TechHome, Screen.TechDiagnosis,
+        Screen.TechClear, Screen.TechChangePin, Screen.TechHistory -> Screen.Home
         Screen.Off -> Screen.Welcome
         Screen.Home, Screen.Welcome, null -> saved
     }

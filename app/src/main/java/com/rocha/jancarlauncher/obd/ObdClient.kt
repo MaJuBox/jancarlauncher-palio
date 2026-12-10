@@ -381,6 +381,128 @@ class ObdClient(context: Context, private val settings: SettingsStore, private v
         return r
     }
 
+    /**
+     * Leitura técnica completa do Modo Técnico (etapas 5–6 do PROJETO-MYA-CAR.md): protocolo, falhas (03/07/0A),
+     * freeze frame, prontidão (0101) e sensores. Só leitura — nada aqui apaga códigos. `null` = OBD desconectado.
+     * O protocolo (`ATDP`) que falhar vira `null` no resultado, sem derrubar o resto da leitura; a leitura de falhas
+     * que parar no meio fica em [TechnicalScan.error], com o que já tinha lido.
+     */
+    suspend fun technicalScan(): TechnicalScan? {
+        val now = System.currentTimeMillis()
+        return exclusive { link ->
+            val protocol = runCatching { link.send("ATDP", 3_000) }.getOrNull()
+                ?.replace(">", "")?.replace("\r", " ")?.replace("\n", " ")?.trim()
+                ?.takeIf { it.isNotEmpty() && !it.contains("?") && !it.contains("ERROR", ignoreCase = true) }
+            val scan = Scanner.run(link, now)
+            val freezeFrame = readFreezeFrame(link)
+            val readiness = runCatching { ReadinessParser.parseRaw(link.send("0101")) }.getOrNull()
+            val sensors = readMainSensors(link)
+            log?.add(
+                "obd",
+                "diagnóstico técnico: protocolo=${protocol ?: "?"} luz=${scan.mil?.milOn} " +
+                    "c=${scan.confirmed} p=${scan.pending} x=${scan.permanent} erro=${scan.error}",
+            )
+            TechnicalScan(
+                wallMs = now,
+                protocol = protocol,
+                mil = scan.mil,
+                confirmed = scan.confirmed,
+                pending = scan.pending,
+                permanent = scan.permanent,
+                freezeFrame = freezeFrame,
+                readiness = readiness,
+                sensors = sensors,
+                error = scan.error,
+            )
+        }
+    }
+
+    /**
+     * Limpeza controlada de códigos (modo 04), só dentro do Modo Técnico e só depois da confirmação explícita do
+     * mecânico na tela (esta função nunca é chamada sozinha). Fluxo: exige o carro parado, envia `04`, espera 1 s e
+     * faz nova leitura para comparar com [preScan]. Nunca apaga automaticamente; nunca apaga sem [preScan] salvo
+     * antes (o diagnóstico anterior é guardado pelo histórico antes de a tela chamar isto).
+     *
+     * [ClearResult.after] é a nova leitura (`null` só se o OBD caiu no meio); se a nova leitura parou no meio, o
+     * resultado é [ClearOutcome.ADAPTER_FAILED] com a leitura parcial em `after`, para a tela mostrar o que leu.
+     */
+    suspend fun clearFaultCodes(preScan: ScanResult): ClearResult {
+        val speed = live.value.speedKmh
+        if (!ScanGate.allowed(speed)) {
+            val message = if (speed == null) {
+                "Sem leitura de velocidade — não é possível confirmar que o carro está parado"
+            } else {
+                "Carro em movimento — pare o veículo"
+            }
+            return ClearResult(ClearOutcome.ADAPTER_FAILED, preScan, null, message)
+        }
+        val accepted = exclusive { link -> DtcClear.parseClearResponse(link.send("04", 6_000)) }
+            ?: return ClearResult(ClearOutcome.ADAPTER_FAILED, preScan, null, "OBD não conectado")
+        if (!accepted) {
+            log?.add("obd", "limpeza modo 04: ECU não aceitou")
+            return ClearResult(ClearOutcome.ECU_REFUSED, preScan, null, "A ECU não aceitou apagar os códigos")
+        }
+        delay(1_000)
+        val after = exclusive { link -> Scanner.run(link, System.currentTimeMillis()) }
+            ?: return ClearResult(ClearOutcome.ADAPTER_FAILED, preScan, null, "OBD desconectou durante a nova leitura")
+        if (after.error != null) {
+            log?.add("obd", "limpeza modo 04: nova leitura incompleta (${after.error})")
+            return ClearResult(
+                ClearOutcome.ADAPTER_FAILED, preScan, after,
+                "A nova leitura não foi concluída — leia as falhas de novo para conferir",
+            )
+        }
+        val beforeCodes = (preScan.confirmed + preScan.pending).toSet()
+        val afterCodes = (after.confirmed + after.pending).toSet()
+        val stillPresent = beforeCodes intersect afterCodes
+        val permanentStill = preScan.permanent.orEmpty().toSet() intersect after.permanent.orEmpty().toSet()
+        val outcome = when {
+            stillPresent.isNotEmpty() -> ClearOutcome.STILL_PRESENT
+            permanentStill.isNotEmpty() -> ClearOutcome.PERMANENT
+            else -> ClearOutcome.CLEARED
+        }
+        val message = when (outcome) {
+            ClearOutcome.CLEARED -> "Códigos apagados — nenhum dos códigos anteriores apareceu na nova leitura"
+            ClearOutcome.STILL_PRESENT -> "Códigos que continuam: ${stillPresent.sorted().joinToString(", ")}"
+            ClearOutcome.PERMANENT -> "Código permanente: ${permanentStill.sorted().joinToString(", ")} — não sai com a limpeza comum"
+            else -> ""
+        }
+        log?.add("obd", "limpeza modo 04: $outcome")
+        return ClearResult(outcome, preScan, after, message)
+    }
+
+    /** Freeze frame (modo 02): o código que disparou + água, giro, velocidade e ar admitido — mesma lógica da [session]. */
+    private fun readFreezeFrame(link: ElmLink): String? {
+        return runCatching {
+            val ffDtc = ElmProtocol.parseMode(link.send("0202", 6_000), mode = 2, pid = 0x02, bytes = 2)
+                ?.takeIf { it[0] != 0 || it[1] != 0 }?.let { Dtc.code(it[0], it[1]) }
+            val supported = live.value.supported
+            val ffValues = mutableMapOf<Int, Float>()
+            // Sem a lista de PIDs suportados ainda (laço não leu), tenta os 4 do mesmo jeito: sem resposta, `null`.
+            val pids = if (supported.isEmpty()) listOf(0x05, 0x0C, 0x0D, 0x0F)
+            else listOf(0x05, 0x0C, 0x0D, 0x0F).filter { it in supported }
+            for (pid in pids) {
+                val info = PidCatalog.find(pid) ?: continue
+                ElmProtocol.parseMode(link.send("02%02X".format(pid), 6_000), mode = 2, pid = pid, bytes = info.bytes)
+                    ?.let(info::decode)?.let { ffValues[pid] = it }
+            }
+            if (ffDtc != null || ffValues.isNotEmpty()) ElmProtocol.freezeFrameText(ffDtc, ffValues) else null
+        }.getOrNull()
+    }
+
+    /** Sensores principais lidos agora (por cima do que o laço já tem em `live.extra`); só os que a ECU respondeu. */
+    private fun readMainSensors(link: ElmLink): Map<Int, Float> {
+        val out = live.value.extra.toMutableMap()
+        for (pid in MAIN_SENSOR_PIDS) {
+            val info = PidCatalog.find(pid) ?: continue
+            runCatching {
+                ElmProtocol.parse(link.send(ElmProtocol.request(pid)), pid, info.bytes)
+                    ?.let(info::decode)?.let { out[pid] = it }
+            }
+        }
+        return out
+    }
+
     private fun closeSocket() {
         runCatching { socket?.close() }
         socket = null
@@ -412,5 +534,9 @@ class ObdClient(context: Context, private val settings: SettingsStore, private v
     companion object {
         private const val TAG = "ObdClient"
         private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+
+        /** PIDs principais que o diagnóstico técnico lê na hora (carga, água, MAP, giro, velocidade, ar, MAF,
+         * borboleta, nível de combustível e tensão do módulo). */
+        private val MAIN_SENSOR_PIDS = listOf(0x04, 0x05, 0x0B, 0x0C, 0x0D, 0x0F, 0x10, 0x11, 0x2F, 0x42)
     }
 }

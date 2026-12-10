@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import com.rocha.jancarlauncher.catalog.SavedVehicle
 
 /** Preferências do launcher (tema, brilho, contador de boot). Recebe o DataStore para ser testável. */
 class SettingsStore(private val ds: DataStore<Preferences>) {
@@ -140,6 +141,41 @@ class SettingsStore(private val ds: DataStore<Preferences>) {
     val preNightBrightness: Flow<Int?> = ds.data.map { it[preNightBrightnessKey] }
 
     suspend fun setDark(value: Boolean) { ds.edit { it[darkKey] = value } }
+
+    // ---- Veículos (Mya Car MULTIMARCAS, etapa 2) ----
+    private val savedVehiclesKey = stringPreferencesKey("saved_vehicles_json")
+    private val activeVehicleIdKey = stringPreferencesKey("active_vehicle_id")
+
+    /** Veículos salvos (JSON no DataStore); lista vazia = nenhum salvo ainda (vale o Palio padrão). */
+    val vehicles: Flow<List<SavedVehicle>> = ds.data.map { p ->
+        p[savedVehiclesKey]?.let { SavedVehicle.listFromJson(it) } ?: emptyList()
+    }
+
+    /** Id do veículo ativo; null = nunca escolheu (vale o primeiro salvo, ou o Palio padrão). */
+    val activeVehicleId: Flow<String?> = ds.data.map { it[activeVehicleIdKey] }
+
+    /** Salva um veículo (novo, ou substitui o de mesmo id, na edição). Não muda o veículo ativo. */
+    suspend fun saveVehicle(vehicle: SavedVehicle) {
+        ds.edit { p ->
+            val current = p[savedVehiclesKey]?.let { SavedVehicle.listFromJson(it) } ?: emptyList()
+            val updated = current.filterNot { it.id == vehicle.id } + vehicle
+            p[savedVehiclesKey] = SavedVehicle.listToJson(updated)
+        }
+    }
+
+    /** Troca o veículo ativo. */
+    suspend fun setActiveVehicle(id: String) { ds.edit { it[activeVehicleIdKey] = id } }
+
+    /** Exclui um veículo; se era o ativo, o ativo é limpo (vale o primeiro da lista, ou o Palio padrão). */
+    suspend fun deleteVehicle(id: String) {
+        ds.edit { p ->
+            val current = p[savedVehiclesKey]?.let { SavedVehicle.listFromJson(it) } ?: emptyList()
+            val updated = current.filterNot { it.id == id }
+            if (updated.isEmpty()) p.remove(savedVehiclesKey)
+            else p[savedVehiclesKey] = SavedVehicle.listToJson(updated)
+            if (p[activeVehicleIdKey] == id) p.remove(activeVehicleIdKey)
+        }
+    }
 
     companion object {
         /** Telas com versões escolhíveis (aba da galeria). */

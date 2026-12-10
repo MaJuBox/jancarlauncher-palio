@@ -1,0 +1,2507 @@
+{
+  "_doc": [
+    "Catálogo de veículos do Mya Car MULTIMARCAS (etapa 2 do PROJETO Mya Car).",
+    "COMO ADICIONAR UM MODELO (sem mexer no código Kotlin): copie um bloco dentro de 'models' da marca,",
+    "mude id/nome e preencha os campos abaixo, e gere um novo APK com este arquivo atualizado.",
+    "Campos de cada modelo:",
+    "  id: único dentro da marca, minúsculo, sem espaços (ex.: 'palio').",
+    "  name: nome de exibição (ex.: 'Palio').",
+    "  bodyType: um destes 4 valores exatos: 'hatch', 'sedan', 'suv' ou 'pickup'.",
+    "    O 3D usa um modelo genérico por tipo de carroceria (ver PROJETO-MYA-CAR.md, item 3).",
+    "  years: lista de anos de fabricação (ex.: [1996, 1997, ...]).",
+    "  generations: lista de nomes de gerações (ex.: ['G1', 'G2']).",
+    "  versions: lista de versões de acabamento (ex.: ['Fire 1.0 16V']).",
+    "  engines: lista de motores (ex.: ['1.0 16V']).",
+    "  fuels: lista com um ou mais de: 'Gasolina', 'Etanol', 'Flex', 'Diesel'.",
+    "  colors: lista de nomes das cores do CarPaint (ex.: 'Original', 'Vermelho', 'Preto').",
+    "Se o arquivo estiver com erro, o app ignora o catálogo (lista vazia) e não quebra."
+  ],
+  "brands": [
+    {
+      "id": "fiat",
+      "name": "Fiat",
+      "models": [
+        {
+          "id": "palio",
+          "name": "Palio",
+          "bodyType": "hatch",
+          "years": [
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017
+          ],
+          "generations": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5"
+          ],
+          "versions": [
+            "Fire 1.0 16V",
+            "Fire 1.0 8V",
+            "ELX 1.4",
+            "HLX 1.8",
+            "Attractive 1.4",
+            "Essence 1.6 16V"
+          ],
+          "engines": [
+            "1.0 8V",
+            "1.0 16V",
+            "1.4",
+            "1.6 16V",
+            "1.8"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "uno",
+          "name": "Uno",
+          "bodyType": "hatch",
+          "years": [
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989,
+            1990,
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021
+          ],
+          "generations": [
+            "Mille",
+            "Novo Uno"
+          ],
+          "versions": [
+            "Mille 1.0",
+            "Vivace 1.0",
+            "Way 1.0",
+            "Attractive 1.4"
+          ],
+          "engines": [
+            "1.0 8V",
+            "1.0 Firefly",
+            "1.3 Firefly",
+            "1.4"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Etanol",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "argo",
+          "name": "Argo",
+          "bodyType": "hatch",
+          "years": [
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "Drive 1.0",
+            "Drive 1.3",
+            "Trekking 1.3",
+            "HGT 1.8"
+          ],
+          "engines": [
+            "1.0 Firefly",
+            "1.3 Firefly",
+            "1.8 E.torQ"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "toro",
+          "name": "Toro",
+          "bodyType": "pickup",
+          "years": [
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "Endurance 1.8",
+            "Freedom 2.0 Diesel",
+            "Volcano 2.0 Diesel",
+            "Ranch 2.0 Diesel",
+            "Ultra 2.0 Diesel"
+          ],
+          "engines": [
+            "1.8 E.torQ Flex",
+            "2.0 Multijet Diesel"
+          ],
+          "fuels": [
+            "Flex",
+            "Diesel"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "mobi",
+          "name": "Mobi",
+          "bodyType": "hatch",
+          "years": [
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "Easy 1.0",
+            "Like 1.0",
+            "Trekking 1.0"
+          ],
+          "engines": [
+            "1.0 Fire 8V",
+            "1.0 Firefly"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "volkswagen",
+      "name": "Volkswagen",
+      "models": [
+        {
+          "id": "gol",
+          "name": "Gol",
+          "bodyType": "hatch",
+          "years": [
+            1980,
+            1981,
+            1982,
+            1983,
+            1984,
+            1985,
+            1986,
+            1987,
+            1988,
+            1989,
+            1990,
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023
+          ],
+          "generations": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5",
+            "G6",
+            "G7",
+            "G8"
+          ],
+          "versions": [
+            "1.0",
+            "1.0 Comfortline",
+            "1.6 Trendline",
+            "1.6 Highline"
+          ],
+          "engines": [
+            "1.0 8V",
+            "1.0 12V",
+            "1.6 8V",
+            "1.6 16V"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Etanol",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "fox",
+          "name": "Fox",
+          "bodyType": "hatch",
+          "years": [
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "1.0",
+            "1.0 Comfortline",
+            "1.6 Highline",
+            "Xtreme 1.6"
+          ],
+          "engines": [
+            "1.0 8V",
+            "1.0 12V",
+            "1.6 8V",
+            "1.6 16V"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "polo",
+          "name": "Polo",
+          "bodyType": "hatch",
+          "years": [
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "1.0 MPI",
+            "1.0 TSI",
+            "1.4 TSI Highline",
+            "GTS 1.4 TSI"
+          ],
+          "engines": [
+            "1.0 MPI",
+            "1.0 TSI",
+            "1.4 TSI"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "jetta",
+          "name": "Jetta",
+          "bodyType": "sedan",
+          "years": [
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "A5",
+            "A6",
+            "A7"
+          ],
+          "versions": [
+            "2.0",
+            "1.4 TSI",
+            "2.0 TSI GLI"
+          ],
+          "engines": [
+            "1.4 TSI",
+            "2.0",
+            "2.0 TSI"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chevrolet",
+      "name": "Chevrolet",
+      "models": [
+        {
+          "id": "corsa",
+          "name": "Corsa",
+          "bodyType": "hatch",
+          "years": [
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Wind 1.0",
+            "Super 1.0",
+            "Maxx 1.4",
+            "Premium 1.4"
+          ],
+          "engines": [
+            "1.0 8V",
+            "1.4"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Etanol",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "onix",
+          "name": "Onix",
+          "bodyType": "hatch",
+          "years": [
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "LS 1.0",
+            "LT 1.0",
+            "LTZ 1.0 Turbo",
+            "Premier 1.0 Turbo",
+            "RS 1.0 Turbo"
+          ],
+          "engines": [
+            "1.0 12V",
+            "1.0 Turbo"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "prisma",
+          "name": "Prisma",
+          "bodyType": "sedan",
+          "years": [
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Joy 1.0",
+            "LT 1.0",
+            "LTZ 1.4"
+          ],
+          "engines": [
+            "1.0",
+            "1.4"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "cruze",
+          "name": "Cruze",
+          "bodyType": "sedan",
+          "years": [
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "LT 1.4 Turbo",
+            "LTZ 1.4 Turbo",
+            "Premier 1.4 Turbo"
+          ],
+          "engines": [
+            "1.4 Turbo"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ford",
+      "name": "Ford",
+      "models": [
+        {
+          "id": "ka",
+          "name": "Ka",
+          "bodyType": "hatch",
+          "years": [
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "1.0",
+            "SE 1.0",
+            "SE 1.5",
+            "Titanium 1.5"
+          ],
+          "engines": [
+            "1.0 8V",
+            "1.0 12V TiVCT",
+            "1.5 TiVCT"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "fiesta",
+          "name": "Fiesta",
+          "bodyType": "hatch",
+          "years": [
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração",
+            "4ª geração"
+          ],
+          "versions": [
+            "1.0",
+            "SE 1.6",
+            "Titanium 1.6"
+          ],
+          "engines": [
+            "1.0",
+            "1.6"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "focus",
+          "name": "Focus",
+          "bodyType": "hatch",
+          "years": [
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "GLX 1.6",
+            "SE 2.0",
+            "Titanium 2.0"
+          ],
+          "engines": [
+            "1.6",
+            "2.0"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "ecosport",
+          "name": "EcoSport",
+          "bodyType": "suv",
+          "years": [
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "SE 1.5",
+            "Freestyle 1.5",
+            "Titanium 2.0",
+            "Storm 2.0"
+          ],
+          "engines": [
+            "1.5",
+            "1.6",
+            "2.0"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "toyota",
+      "name": "Toyota",
+      "models": [
+        {
+          "id": "corolla",
+          "name": "Corolla",
+          "bodyType": "sedan",
+          "years": [
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "9ª geração",
+            "10ª geração",
+            "11ª geração",
+            "12ª geração"
+          ],
+          "versions": [
+            "GLi 1.8",
+            "XEi 2.0",
+            "Altis 2.0",
+            "GR-S 2.0"
+          ],
+          "engines": [
+            "1.8",
+            "2.0"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "etios",
+          "name": "Etios",
+          "bodyType": "hatch",
+          "years": [
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "X 1.3",
+            "XS 1.5",
+            "XLS 1.5",
+            "Platinum 1.5"
+          ],
+          "engines": [
+            "1.3",
+            "1.5"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "yaris",
+          "name": "Yaris",
+          "bodyType": "hatch",
+          "years": [
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "XL 1.3",
+            "XS 1.5",
+            "XLS 1.5"
+          ],
+          "engines": [
+            "1.3",
+            "1.5"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "honda",
+      "name": "Honda",
+      "models": [
+        {
+          "id": "civic",
+          "name": "Civic",
+          "bodyType": "sedan",
+          "years": [
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "7ª geração",
+            "8ª geração",
+            "9ª geração",
+            "10ª geração",
+            "11ª geração"
+          ],
+          "versions": [
+            "LXS 1.8",
+            "EXS 2.0",
+            "EXL 2.0",
+            "Touring 1.5 Turbo"
+          ],
+          "engines": [
+            "1.8",
+            "2.0",
+            "1.5 Turbo"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "fit",
+          "name": "Fit",
+          "bodyType": "hatch",
+          "years": [
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "LX 1.4",
+            "LXL 1.5",
+            "EXL 1.5"
+          ],
+          "engines": [
+            "1.4",
+            "1.5"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "city",
+          "name": "City",
+          "bodyType": "sedan",
+          "years": [
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "LX 1.5",
+            "EX 1.5",
+            "EXL 1.5",
+            "Touring 1.5"
+          ],
+          "engines": [
+            "1.5"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hyundai",
+      "name": "Hyundai",
+      "models": [
+        {
+          "id": "hb20",
+          "name": "HB20",
+          "bodyType": "hatch",
+          "years": [
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Comfort 1.0",
+            "Comfort Plus 1.0",
+            "Evolution 1.0 Turbo",
+            "Platinum 1.0 Turbo"
+          ],
+          "engines": [
+            "1.0 12V",
+            "1.0 Turbo",
+            "1.6"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "creta",
+          "name": "Creta",
+          "bodyType": "suv",
+          "years": [
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Comfort 1.6",
+            "Limited 1.6",
+            "Platinum 1.0 Turbo",
+            "Ultimate 2.0"
+          ],
+          "engines": [
+            "1.6",
+            "1.0 Turbo",
+            "2.0"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "renault",
+      "name": "Renault",
+      "models": [
+        {
+          "id": "sandero",
+          "name": "Sandero",
+          "bodyType": "hatch",
+          "years": [
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "Authentique 1.0",
+            "Expression 1.6",
+            "Stepway 1.6",
+            "RS 2.0"
+          ],
+          "engines": [
+            "1.0 12V",
+            "1.6 8V",
+            "1.6 16V",
+            "2.0"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "logan",
+          "name": "Logan",
+          "bodyType": "sedan",
+          "years": [
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração",
+            "3ª geração"
+          ],
+          "versions": [
+            "Authentique 1.0",
+            "Expression 1.6",
+            "Privilege 1.6"
+          ],
+          "engines": [
+            "1.0 12V",
+            "1.6 8V",
+            "1.6 16V"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "duster",
+          "name": "Duster",
+          "bodyType": "suv",
+          "years": [
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Expression 1.6",
+            "Dynamique 2.0",
+            "Intense 1.3 Turbo"
+          ],
+          "engines": [
+            "1.6",
+            "2.0",
+            "1.3 Turbo"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nissan",
+      "name": "Nissan",
+      "models": [
+        {
+          "id": "march",
+          "name": "March",
+          "bodyType": "hatch",
+          "years": [
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "1.0",
+            "1.0 S",
+            "1.6 SV",
+            "1.6 SL"
+          ],
+          "engines": [
+            "1.0 12V",
+            "1.6 16V"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "versa",
+          "name": "Versa",
+          "bodyType": "sedan",
+          "years": [
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "1.0 S",
+            "1.6 SV",
+            "1.6 SL",
+            "Advance 1.6"
+          ],
+          "engines": [
+            "1.0 12V",
+            "1.6 16V"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "sentra",
+          "name": "Sentra",
+          "bodyType": "sedan",
+          "years": [
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "B16",
+            "B17",
+            "B18"
+          ],
+          "versions": [
+            "2.0 S",
+            "2.0 SV",
+            "2.0 SL",
+            "Advance 2.0"
+          ],
+          "engines": [
+            "2.0"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "kicks",
+          "name": "Kicks",
+          "bodyType": "suv",
+          "years": [
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "S 1.6",
+            "SV 1.6",
+            "SL 1.6",
+            "Exclusive 1.6"
+          ],
+          "engines": [
+            "1.6"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "frontier",
+          "name": "Frontier",
+          "bodyType": "pickup",
+          "years": [
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "D22",
+            "D40",
+            "D23"
+          ],
+          "versions": [
+            "S 2.5 Diesel",
+            "SE 2.5 Diesel",
+            "LE 2.5 Diesel",
+            "Attack 2.3 Diesel",
+            "Platinum 2.3 Diesel"
+          ],
+          "engines": [
+            "2.5 Diesel",
+            "2.3 Diesel"
+          ],
+          "fuels": [
+            "Diesel"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peugeot",
+      "name": "Peugeot",
+      "models": [
+        {
+          "id": "208",
+          "name": "208",
+          "bodyType": "hatch",
+          "years": [
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Active 1.2",
+            "Allure 1.2",
+            "Griffe 1.2",
+            "GT 1.0 Turbo"
+          ],
+          "engines": [
+            "1.2 PureTech",
+            "1.0 Turbo",
+            "1.6"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "2008",
+          "name": "2008",
+          "bodyType": "suv",
+          "years": [
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração",
+            "2ª geração"
+          ],
+          "versions": [
+            "Allure 1.6",
+            "Griffe 1.6 THP",
+            "GT Line 1.2 Turbo"
+          ],
+          "engines": [
+            "1.6",
+            "1.2 Turbo",
+            "1.6 THP"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "308",
+          "name": "308",
+          "bodyType": "hatch",
+          "years": [
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "Active 1.6",
+            "Allure 2.0",
+            "Griffe 2.0"
+          ],
+          "engines": [
+            "1.6",
+            "2.0"
+          ],
+          "fuels": [
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jeep",
+      "name": "Jeep",
+      "models": [
+        {
+          "id": "renegade",
+          "name": "Renegade",
+          "bodyType": "suv",
+          "years": [
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "Sport 1.8",
+            "Longitude 1.8",
+            "Limited 1.3 Turbo",
+            "Trailhawk 1.3 Turbo"
+          ],
+          "engines": [
+            "1.8 E.torQ",
+            "1.3 Turbo",
+            "2.0 Diesel"
+          ],
+          "fuels": [
+            "Flex",
+            "Diesel"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "compass",
+          "name": "Compass",
+          "bodyType": "suv",
+          "years": [
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "Sport 2.0 Diesel",
+            "Longitude 2.0 Diesel",
+            "Limited 1.3 Turbo",
+            "Trailhawk 2.0 Diesel"
+          ],
+          "engines": [
+            "1.3 Turbo",
+            "2.0 Diesel"
+          ],
+          "fuels": [
+            "Flex",
+            "Diesel"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mitsubishi",
+      "name": "Mitsubishi",
+      "models": [
+        {
+          "id": "l200",
+          "name": "L200 Triton",
+          "bodyType": "pickup",
+          "years": [
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "5ª geração",
+            "6ª geração"
+          ],
+          "versions": [
+            "GL 2.4 Diesel",
+            "GLS 2.4 Diesel",
+            "HPE 2.4 Diesel",
+            "Sport 2.4 Diesel"
+          ],
+          "engines": [
+            "2.4 Diesel",
+            "2.5 Diesel",
+            "3.2 Diesel"
+          ],
+          "fuels": [
+            "Diesel"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "pajero",
+          "name": "Pajero",
+          "bodyType": "suv",
+          "years": [
+            1991,
+            1992,
+            1993,
+            1994,
+            1995,
+            1996,
+            1997,
+            1998,
+            1999,
+            2000,
+            2001,
+            2002,
+            2003,
+            2004,
+            2005,
+            2006,
+            2007,
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022,
+            2023,
+            2024,
+            2025,
+            2026
+          ],
+          "generations": [
+            "2ª geração",
+            "3ª geração",
+            "4ª geração"
+          ],
+          "versions": [
+            "GLS 3.2 Diesel",
+            "HPE 3.2 Diesel",
+            "Full 3.2 Diesel"
+          ],
+          "engines": [
+            "3.2 Diesel",
+            "3.8 V6"
+          ],
+          "fuels": [
+            "Diesel",
+            "Gasolina"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        },
+        {
+          "id": "asx",
+          "name": "ASX",
+          "bodyType": "suv",
+          "years": [
+            2011,
+            2012,
+            2013,
+            2014,
+            2015,
+            2016,
+            2017,
+            2018,
+            2019,
+            2020,
+            2021,
+            2022
+          ],
+          "generations": [
+            "1ª geração"
+          ],
+          "versions": [
+            "2.0",
+            "2.0 4WD"
+          ],
+          "engines": [
+            "2.0"
+          ],
+          "fuels": [
+            "Gasolina",
+            "Flex"
+          ],
+          "colors": [
+            "Original",
+            "Vermelho",
+            "Preto",
+            "Branco",
+            "Grafite",
+            "Azul-marinho",
+            "Azul-claro",
+            "Amarelo",
+            "Verde-limão",
+            "Laranja",
+            "Rosa",
+            "Roxo",
+            "Verde-escuro"
+          ]
+        }
+      ]
+    }
+  ]
+}

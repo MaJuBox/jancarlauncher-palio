@@ -23,6 +23,23 @@ data class MuseReportInput(
     val vin: String? = null,
     val freezeFrame: String? = null,
     val carName: String = "Fiat Palio Fire 1.0 16V 2001",
+    /** Veículo do Modo Técnico (pode diferir do [carName] quando há vários veículos salvos). */
+    val vehicleLabel: String = "Fiat Palio Fire 1.0 16V 2001",
+    /** Leitura técnica completa do Modo Técnico; `null` = relatório comum, sem diagnóstico. */
+    val technicalScan: TechnicalScan? = null,
+    /** Diagnósticos anteriores salvos, para a Muse comparar com o atual. */
+    val previousDiagnoses: List<DiagnosisRecord> = emptyList(),
+    /** Leitura antes e depois do reparo; `null` = sem comparação. */
+    val beforeAfter: Pair<TechnicalScan, TechnicalScan>? = null,
+    /**
+     * Descrições prontas dos códigos (código → título em português). O relatório é puro e não carrega o
+     * [DtcCatalog] (que lê `assets/obd/dtc_pt.json`); quem monta o relatório passa as descrições aqui.
+     */
+    val codeDescriptions: Map<String, String> = emptyMap(),
+    /** Sintomas relatados (mecânico/motorista), para a análise da Muse. */
+    val symptoms: String = "",
+    /** Testes já feitos no carro, para a Muse não sugerir o que já foi conferido. */
+    val tests: String = "",
 )
 
 object MuseReport {
@@ -97,7 +114,7 @@ object MuseReport {
             if (all.isEmpty()) {
                 appendLine("Nenhum código de falha.")
             } else {
-                appendLine("Códigos (o app NÃO apaga códigos — só lê):")
+                appendLine("Códigos (a limpeza só acontece no Modo Técnico, com confirmação do mecânico, depois do reparo e com o diagnóstico anterior salvo):")
                 all.forEach { (code, kind) ->
                     appendLine("- $code ($kind)")
                 }
@@ -108,7 +125,93 @@ object MuseReport {
             appendLine("FREEZE FRAME (momento da falha)")
             appendLine(it)
         }
+        input.technicalScan?.let { scan -> technicalSection(input, scan) }
+        input.beforeAfter?.let { (before, after) -> beforeAfterSection(before, after) }
         appendLine()
         appendLine("— Fim do relatório. Este arquivo foi gerado no tablet e enviado pela Mayra; o app não envia nada sozinho.")
+    }
+
+    /** Seção do Modo Técnico: só dados recebidos do veículo, com o histórico separado para a Muse comparar. */
+    private fun StringBuilder.technicalSection(input: MuseReportInput, scan: TechnicalScan) {
+        appendLine()
+        appendLine("MODO TÉCNICO (DIAGNÓSTICO)")
+        appendLine("Veículo: ${input.vehicleLabel}")
+        appendLine("Leitura de ${shortFmt.format(Date(scan.wallMs))}")
+        appendLine("Protocolo: ${scan.protocol ?: "não identificado"}")
+        appendLine()
+        appendLine("DADOS CONFIRMADOS (recebidos do veículo)")
+        scan.mil?.let { appendLine("Luz de injeção: ${if (it.milOn) "ACESA (${it.count} código(s))" else "apagada"}") }
+        scan.error?.let { appendLine("A leitura parou no meio: $it") }
+        val all = scan.confirmed.map { it to "confirmado" } + scan.pending.map { it to "pendente" } +
+            scan.permanent.orEmpty().map { it to "permanente" }
+        if (all.isEmpty()) {
+            appendLine("Nenhum código de falha.")
+        } else {
+            all.forEach { (code, kind) ->
+                val desc = input.codeDescriptions[code]
+                appendLine("- $code ($kind)${if (desc.isNullOrBlank()) "" else ": $desc"}")
+            }
+            appendLine("Um código indica a condição que a central detectou; não confirma, sozinho, que uma peça está com defeito.")
+        }
+        scan.freezeFrame?.let {
+            appendLine()
+            appendLine("FREEZE FRAME (momento da falha)")
+            appendLine(it)
+        }
+        readinessSummary(scan.readiness)?.let {
+            appendLine()
+            appendLine("PRONTIDÃO")
+            appendLine(it)
+        }
+        if (scan.sensors.isNotEmpty()) {
+            appendLine()
+            appendLine("SENSORES (leitura técnica)")
+            scan.sensors.entries.sortedBy { it.key }.forEach { (pid, value) ->
+                val info = PidCatalog.find(pid)
+                appendLine("${info?.name ?: "PID 0x${pid.toString(16).uppercase()}"}: ${info?.format(value) ?: value.toString()} ${info?.unit ?: ""}")
+            }
+        }
+        if (input.symptoms.isNotBlank()) {
+            appendLine()
+            appendLine("SINTOMAS RELATADOS")
+            appendLine(input.symptoms)
+        }
+        if (input.tests.isNotBlank()) {
+            appendLine()
+            appendLine("TESTES JÁ FEITOS")
+            appendLine(input.tests)
+        }
+        appendLine()
+        appendLine("PARA A ANÁLISE DA MUSE: distinga dados confirmados (acima, recebidos do veículo), hipóteses (possíveis causas, cada uma com o teste que confirma ou descarta) e testes recomendados. Nunca afirme que uma peça está defeituosa só porque apareceu um código. A Muse não tem acesso ao vivo ao app e não executa comandos no veículo; a decisão final é sempre do mecânico.")
+        if (input.previousDiagnoses.isNotEmpty()) {
+            appendLine()
+            appendLine("HISTÓRICO (diagnósticos anteriores)")
+            input.previousDiagnoses.forEach { d ->
+                appendLine(
+                    "${shortFmt.format(Date(d.wallMs))} · ${d.vehicleLabel} · antes: " +
+                        (if (d.codesBefore.isEmpty()) "nenhum código" else d.codesBefore.joinToString(", ")) +
+                        (d.codesAfter?.let { " · depois: " + (if (it.isEmpty()) "nenhum código" else it.joinToString(", ")) } ?: "") +
+                        (d.clearOutcome?.let { " · limpeza: $it" } ?: "") +
+                        (if (d.repairs.isNotBlank()) " · reparos: ${d.repairs}" else ""),
+                )
+            }
+        }
+    }
+
+    /** Comparação antes/depois do reparo: o que sumiu, o que continuou — sem afirmar que o defeito sumiu. */
+    private fun StringBuilder.beforeAfterSection(before: TechnicalScan, after: TechnicalScan) {
+        val beforeCodes = before.allCodes().toSet()
+        val afterCodes = after.allCodes().toSet()
+        val gone = (beforeCodes - afterCodes).sorted()
+        val stayed = (beforeCodes intersect afterCodes).sorted()
+        val fresh = (afterCodes - beforeCodes).sorted()
+        appendLine()
+        appendLine("ANTES / DEPOIS DO REPARO")
+        appendLine("Antes (${shortFmt.format(Date(before.wallMs))}): ${if (beforeCodes.isEmpty()) "nenhum código" else beforeCodes.sorted().joinToString(", ")}")
+        appendLine("Depois (${shortFmt.format(Date(after.wallMs))}): ${if (afterCodes.isEmpty()) "nenhum código" else afterCodes.sorted().joinToString(", ")}")
+        if (gone.isNotEmpty()) appendLine("Sumiram na nova leitura: ${gone.joinToString(", ")}")
+        if (stayed.isNotEmpty()) appendLine("Continuam: ${stayed.joinToString(", ")}")
+        if (fresh.isNotEmpty()) appendLine("Apareceram só depois: ${fresh.joinToString(", ")}")
+        appendLine("Código não detectado na nova leitura é um resultado positivo, mas é preciso verificar o funcionamento do motor e acompanhar se a falha retorna.")
     }
 }
