@@ -51,4 +51,42 @@ class Car3dViewTest {
         }
         assertEquals(CarPaint.Original, paintForArgb(0xFF123456L))
     }
+
+    @Test fun panelCamera_allBodyTypes_fitFrame() {
+        // A camera do Painel fica na frente-direita e acima do alvo, a uma
+        // distancia calculada para o modelo inteiro caber no visor 372x210
+        // (a camera antiga ficava em (3, 1.5, 5) sem mirar o alvo e o carro
+        // saia cortado ao meio no Painel).
+        listOf("hatch", "sedan", "suv", "pickup").forEach { type ->
+            val cam = panelCameraForBodyType(type)
+            assertTrue("$type: camera na frente (+x)", cam.x > 1.5f)
+            assertTrue("$type: camera do lado (+z)", cam.z > 2.5f)
+            assertTrue("$type: camera acima do alvo", cam.y > PANEL_TARGET.y)
+            val d = kotlin.math.sqrt(
+                (cam.x - PANEL_TARGET.x) * (cam.x - PANEL_TARGET.x) +
+                (cam.y - PANEL_TARGET.y) * (cam.y - PANEL_TARGET.y) +
+                (cam.z - PANEL_TARGET.z) * (cam.z - PANEL_TARGET.z)
+            )
+            assertTrue("$type: distancia 3,5..5,0 m (d=$d)", d in 3.5f..5.0f)
+        }
+        // O carro maior (pickup) fica mais longe que o hatch.
+        val hatch = panelCameraForBodyType("hatch")
+        val pickup = panelCameraForBodyType("pickup")
+        val dist = { p: io.github.sceneview.math.Position ->
+            kotlin.math.sqrt(p.x * p.x + (p.y - PANEL_TARGET.y) * (p.y - PANEL_TARGET.y) + p.z * p.z)
+        }
+        assertTrue(dist(pickup) > dist(hatch))
+        // Tipo desconhecido usa a camera do hatch.
+        assertEquals(hatch, panelCameraForBodyType("fusca"))
+    }
+
+    @Test fun orbitCamera_allBodyTypes_fitFrame() {
+        listOf("hatch", "sedan", "suv", "pickup").forEach { type ->
+            val cam = orbitCameraForBodyType(type)
+            assertTrue("$type: camera na frente (+x)", cam.x > 1.5f)
+            assertTrue("$type: camera do lado (+z)", cam.z > 2.5f)
+            assertTrue("$type: camera acima do alvo", cam.y > PANEL_TARGET.y)
+        }
+        assertEquals(orbitCameraForBodyType("hatch"), orbitCameraForBodyType("fusca"))
+    }
 }

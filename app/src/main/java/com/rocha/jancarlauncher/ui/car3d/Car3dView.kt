@@ -79,6 +79,11 @@ import io.github.sceneview.rememberNodes
 //    e a tela avisa (nao recolore pecas erradas).
 //  - `Position` e typealias de Float3 (x, y, z em metros); os GLBs foram
 //    gerados em metros, com a origem no centro do carro e o chao em y=0.
+//  - `Node.lookAt(targetWorldPosition, smooth)` (io.github.sceneview.node.Node):
+//    gira o no para olhar o alvo; usado para mirar a camera do Painel
+//    (sem ele a camera olha para -Z e o carro sai cortado do quadro).
+//  - `Node.position` e gravavel; a posicao da camera e reaplicada quando
+//    a carroceria muda (o remember do no nao recria o no).
 //  - `Node.destroy()` destroi a entidade do no; o FilamentAsset fica no
 //    ModelLoader ate sair da tela (o loader e destruido no dispose do
 //    rememberModelLoader). Trocar de carroceria dentro da tela descarta o
@@ -94,9 +99,43 @@ const val BODY_MATERIAL_INDEX = 0
 /** Prata padrao quando a cor nao corresponde a nenhum [CarPaint]. */
 val DEFAULT_SILVER = Color(0xFFC0C4C9)
 
-/** Camera do Painel: 3/4 da frente, enquadrando o carro na caixa larga e baixa do painel. */
-val PANEL_CAMERA = Position(3.0f, 1.5f, 5.0f)
+/**
+ * Camera do Painel e da tela 3D: vista 3/4 da frente (a frente do carro e
+ * +X nos GLBs), 33 graus para o lado e 14 graus acima, mirando o centro
+ * do carro (0, 0.6, 0).
+ *
+ * A DISTANCIA FOI CALCULADA para cada carroceria (tools/render_car.py,
+ * lente 28 mm do SceneView = 46,4 graus de FOV vertical): e a menor
+ * distancia em que o modelo inteiro cabe no visor com margem (NDC 0,86).
+ * Painel: proporcao 372x210 dp. Tela 3D (orbita): proporcao 1,6 (o pior
+ * caso entre as proporcoes plausiveis; mais largo so precisa de menos
+ * distancia). Um carro maior (pickup, 4,70 m) fica mais longe que o
+ * hatch (3,90 m), para cada um encher o quadro sem cortar.
+ *
+ * ATENCAO: a posicao sozinha NAO mira a camera. Sem manipulador de
+ * orbita, o `CameraNode` olha para -Z do mundo: com a camera em
+ * (3, 1.5, 5) o carro aparecia deslocado para a esquerda e cortado ao
+ * meio no Painel (print da Mayra no Appetize, 2026-12-10). Por isso o
+ * [Car3dModel] chama `cameraNode.lookAt(alvo)` (API confirmada no
+ * sources jar 2.3.0: `Node.lookAt(targetWorldPosition, smooth)`).
+ */
 val PANEL_TARGET = Position(0f, 0.6f, 0f)
+
+/** Camera do Painel por tipo de carroceria (proporcao 372x210 dp). */
+fun panelCameraForBodyType(bodyType: String): Position = when (bodyType.lowercase()) {
+    "sedan" -> Position(2.23f, 1.62f, 3.44f)
+    "suv" -> Position(2.15f, 1.58f, 3.31f)
+    "pickup" -> Position(2.33f, 1.67f, 3.59f)
+    else -> Position(2.03f, 1.53f, 3.12f) // hatch (e qualquer outro)
+}
+
+/** Camera inicial da tela 3D (orbita) por tipo de carroceria. */
+fun orbitCameraForBodyType(bodyType: String): Position = when (bodyType.lowercase()) {
+    "sedan" -> Position(2.44f, 1.72f, 3.76f)
+    "suv" -> Position(2.35f, 1.68f, 3.62f)
+    "pickup" -> Position(2.55f, 1.77f, 3.93f)
+    else -> Position(2.13f, 1.58f, 3.29f) // hatch (e qualquer outro)
+}
 
 sealed interface CarModelLoad {
     data object Loading : CarModelLoad
@@ -147,7 +186,7 @@ private fun bodyMaterialInstances(instance: ModelInstance): List<MaterialInstanc
     if (byName.isNotEmpty()) return byName
     // Fallback deterministico: indice 0 do array de material instances.
     // Em tools/gen_glb.py os materiais sao body=0, glass=1, tire=2, trim=3,
-    // light=4, tail=5, cada peca tem uma primitiva e o no "body" e o
+    // light=4, tail=5, rim=6, cada peca tem uma primitiva e o no "body" e o
     // primeiro; o indice 0 e, por isso, sempre uma instancia do material
     // "body" — nunca "glass" nem "tire". (O fallback antigo usava o indice
     // de instancia renderizavel como indice do array e pintava o vidro.)
@@ -170,7 +209,12 @@ fun Car3dModel(
     paint: CarPaint,
     modifier: Modifier = Modifier,
     orbitEnabled: Boolean = false,
-    cameraPosition: Position = PANEL_CAMERA,
+    /**
+     * Posicao da camera. null = camera do Painel calculada para o tipo de
+     * carroceria ([panelCameraForBodyType]); a tela 3D passa a dela
+     * ([orbitCameraForBodyType]).
+     */
+    cameraPosition: Position? = null,
     targetPosition: Position = PANEL_TARGET,
     onColorApplied: (Boolean) -> Unit = {},
 ) {
@@ -181,15 +225,24 @@ fun Car3dModel(
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
     val childNodes = rememberNodes()
+    val camPos = cameraPosition ?: panelCameraForBodyType(bodyType)
     val cameraNode = rememberCameraNode(engine) {
-        position = cameraPosition
+        position = camPos
+    }
+    // A camera precisa OLHAR para o alvo: sem manipulador de orbita ela
+    // olha para -Z do mundo e o carro sai deslocado/cortado do quadro.
+    // Com orbita o manipulador tambem mira o alvo; o lookAt inicial nao
+    // atrapalha (mesma posicao, mesmo alvo).
+    LaunchedEffect(camPos, targetPosition) {
+        cameraNode.position = camPos
+        cameraNode.lookAt(targetPosition, smooth = false)
     }
     // Sem orbita, o manipulador e null (camera fixa); com orbita, arrastar
     // gira, pinca = zoom. O parametro e estavel por uso (nunca troca em
     // tempo de execucao na mesma tela).
     val manipulator = if (orbitEnabled) {
         rememberCameraManipulator(
-            orbitHomePosition = cameraPosition,
+            orbitHomePosition = camPos,
             targetPosition = targetPosition,
         )
     } else {

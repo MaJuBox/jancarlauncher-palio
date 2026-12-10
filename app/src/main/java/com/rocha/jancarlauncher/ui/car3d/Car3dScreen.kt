@@ -26,11 +26,12 @@ import com.rocha.jancarlauncher.ui.theme.JancarTheme
 import com.rocha.jancarlauncher.ui.theme.JancarType
 import io.github.sceneview.math.Position
 
-/** Camera inicial: vista 3/4 da frente (a frente do carro e +X nos GLBs). */
-private const val CAM_X = 3.2f
-private const val CAM_Y = 1.6f
-private const val CAM_Z = 5.4f
-private const val TARGET_Y = 0.65f
+/**
+ * Camera inicial: vista 3/4 da frente (a frente do carro e +X nos GLBs),
+ * calculada por carroceria ([orbitCameraForBodyType]) — a distancia e a
+ * menor em que o modelo inteiro cabe no visor com margem.
+ */
+private const val TARGET_Y = 0.6f
 
 /**
  * Visualizador 3D generico de veiculo (frente B, etapa 3 do PROJETO Mya Car).
@@ -74,7 +75,7 @@ fun Car3dRoute(bodyType: String, colorArgb: Long, title: String, onBack: () -> U
                     paint = paint,
                     modifier = Modifier.fillMaxSize(),
                     orbitEnabled = true,
-                    cameraPosition = Position(CAM_X, CAM_Y, CAM_Z),
+                    cameraPosition = orbitCameraForBodyType(bodyType),
                     targetPosition = Position(0f, TARGET_Y, 0f),
                     onColorApplied = { colorApplied = it },
                 )

@@ -250,6 +250,23 @@ local, sem push):
   body=0, glass=1, tire=2); o fallback antigo por índice de instância renderizável foi removido.
   Só "body" é recolorido — nunca "glass" nem "tire". O aviso de "cor não aplicada" só aparece
   quando nenhum material "body" é encontrado.
+- **Modelos 3D refeitos (2026-12-10, ainda sem APK):** a Mayra achou os carros "horríveis" —
+  caixas sem formato de carro — e mandou referências de Palio (vermelho 3/4 dianteira, prata
+  de lado/traseira). `tools/gen_glb.py` refeito: carroceria agora é o perfil lateral extrudado
+  (capô inclinado, para-brisa, teto, traseira), cabine de vidro com coluna B, teto na cor da
+  lataria, para-choques na cor da lataria com entrada de ar preta, grade + emblema, faróis,
+  lanternas + pisca, espelhos, maçanetas, friso lateral, placas, escapamento e rodas redondas
+  de 16 lados com aro prateado, 5 raios e cubo. Novo material "rim" (índice 6; "body" continua
+  0). Hatch 1260, sedan 1272, SUV 1284, picape 1288 triângulos, ~110 KB cada. Prévias
+  renderizadas em `~/workspace/your_files/previas-carro-3d/`.
+- **Enquadramento do Painel (bug, 2026-12-10):** no print da Mayra no Appetize o carro 3D saía
+  cortado ao meio com a roda flutuando. Causa: sem manipulador de órbita o `CameraNode` olha
+  para -Z do mundo e nunca mirava o alvo — a posição (3, 1.5, 5) sozinha não mira. Corrigido em
+  `Car3dView.kt`: `cameraNode.lookAt(alvo)` + câmera calculada por carroceria (distância mínima
+  para o modelo inteiro caber no visor 372x210 dp, lente 28 mm = 46,4° de FOV; hatch 3,84 m,
+  sedan 4,22 m, SUV 4,06 m, picape 4,41 m). A tela 3D usa a mesma lógica (`orbitCameraForBodyType`).
+  Como os GLBs são binários, eles precisam ser enviados pelo navegador (o conector não envia
+  binário) antes do rebuild no GitHub Actions.
 - Novas dependências: Media3 ExoPlayer 1.6.1 (a 1.7.x exige compileSdk 37 — não usar) e
   media3-ui; permissões de mídia (API 33+) + `MODIFY_AUDIO_SETTINGS` (equalizador) no manifest.
 - Pendente de validação no build do GitHub Actions e no tablet (rádio, mídia local, EQ,
