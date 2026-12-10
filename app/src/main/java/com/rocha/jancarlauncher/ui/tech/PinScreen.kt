@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.rocha.jancarlauncher.security.PinAttempts
 import com.rocha.jancarlauncher.security.PinStore
 import kotlinx.coroutines.delay
 
@@ -86,7 +87,7 @@ fun TechnicalPinRoute(pinStore: PinStore, onUnlocked: () -> Unit, onBack: () -> 
                     "Bloqueado por tentativas erradas — libera em ${formatLockSeconds(lockSeconds)}.",
                     strong = true,
                 )
-            } else if (attemptsLeft < PinStore.MAX_FAILURES) {
+            } else if (attemptsLeft < PinAttempts.MAX_FAILURES) {
                 TechBody("Restam $attemptsLeft tentativa(s) antes do bloqueio de 5 minutos.")
             }
         }
