@@ -21,6 +21,8 @@
 
 Este repositório agora é o **Mya Car MULTIMARCAS**: uma central multimídia automotiva **multimarcas**, com seleção de veículos em 3D, personalização e diagnóstico automotivo profissional — **sem mudar o visual original do launcher**.
 
+O Mya Car mantém **todas as funções do JancarLauncher original** (Home com 10 temas, Painel, tela do carro, OBD-II, viagens, player de música/rádio, cartão sobre o Android Auto, ajustes, comandos de voz) e acrescenta as funções abaixo — o original não tem tudo que o nosso tem.
+
 ### Multimarcas
 - **12 marcas:** Fiat, Volkswagen, Chevrolet, Ford, Toyota, Honda, Hyundai, Renault, Nissan, Peugeot, Jeep, Mitsubishi (e outras depois).
 - **Modelos:** Palio, Uno, Argo, Toro, Mobi; Gol, Fox, Polo, Jetta; Corsa, Onix, Prisma, Cruze; Ka, Fiesta, Focus, EcoSport; Corolla, Etios, Yaris; Civic, Fit, City; HB20, Creta; Sandero, Logan, Duster; e mais.
