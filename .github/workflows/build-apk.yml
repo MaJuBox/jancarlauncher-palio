@@ -1,0 +1,29 @@
+# Gera o APK do JancarLauncher adaptado para o Palio (sem precisar de PC com Android Studio).
+# Como usar: suba este codigo para um fork/repositorio no GitHub, abra a aba Actions,
+# escolha "Build APK (Palio)" e clique em "Run workflow". O APK aparece em Artifacts.
+name: Build APK (Palio)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build release APK
+        run: ./gradlew assembleRelease --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jancarlauncher-palio-apk
+          path: app/build/outputs/apk/release/app-release.apk
