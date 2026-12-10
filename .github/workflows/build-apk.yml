@@ -1,10 +1,10 @@
-# Gera o APK do JancarLauncher adaptado para o Palio (sem precisar de PC com Android Studio).
+# Gera o APK do Mya Car (sem precisar de PC com Android Studio).
 # Como usar: suba este codigo para um fork/repositorio no GitHub, abra a aba Actions,
-# escolha "Build APK (Palio)" e clique em "Run workflow". O APK aparece em Artifacts.
+# escolha "Build APK (Mya Car)" e clique em "Run workflow". O APK aparece em Artifacts.
 # O SDK e instalado manualmente (a action setup-android falha ao procurar o pacote
 # "tools", removido do repositorio do Android), e o projeto usa compileSdk 36,
 # que existe no SDK publico (o 37 ainda nao existe).
-name: Build APK (Palio)
+name: Build APK (Mya Car)
 
 on:
   workflow_dispatch:
@@ -41,5 +41,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: jancarlauncher-palio-apk
+          name: mya-car-apk
           path: app/build/outputs/apk/release/app-release.apk
