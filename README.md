@@ -21,12 +21,37 @@
 
 Este repositório agora é o **Mya Car MULTIMARCAS**: uma central multimídia automotiva **multimarcas**, com seleção de veículos em 3D, personalização e diagnóstico automotivo profissional — **sem mudar o visual original do launcher**.
 
-- **Multimarcas:** Fiat, Volkswagen, Chevrolet, Ford, Toyota, Honda, Hyundai, Renault, Nissan, Peugeot, Jeep, Mitsubishi e outras. Escolha marca, modelo, ano, geração, versão, motorização, combustível e cor; salve vários veículos e alterne entre eles. Novos modelos entram editando o catálogo, sem reconstruir o app.
-- **Veículos em 3D:** visualização tridimensional (modelo genérico por tipo de carroceria — hatch, sedan, SUV, picape), girar, trocar a cor da carroceria e salvar a personalização.
-- **Modo Técnico (para mecânicos):** área independente, protegida por PIN (inicial `mya123`, alterável), com leitura de falhas OBD2, sensores em tempo real, dados congelados, monitores de prontidão, **limpeza controlada de códigos após o reparo** (com confirmação, diagnóstico salvo antes e nova leitura depois — nunca automática) e histórico de diagnósticos.
-- **Muse integrada ao diagnóstico:** o botão "Relatório para a Muse" envia os dados técnicos (veículo, códigos, sensores, antes/depois do reparo) e a Muse analisa possíveis causas e orienta os testes. A Muse não apaga códigos nem executa comandos no veículo; a decisão final é sempre do mecânico.
+### Multimarcas
+- **12 marcas:** Fiat, Volkswagen, Chevrolet, Ford, Toyota, Honda, Hyundai, Renault, Nissan, Peugeot, Jeep, Mitsubishi (e outras depois).
+- **Modelos:** Palio, Uno, Argo, Toro, Mobi; Gol, Fox, Polo, Jetta; Corsa, Onix, Prisma, Cruze; Ka, Fiesta, Focus, EcoSport; Corolla, Etios, Yaris; Civic, Fit, City; HB20, Creta; Sandero, Logan, Duster; e mais.
+- **Seleção completa:** marca, modelo, ano, geração, versão, motorização, combustível e cor.
+- **Vários veículos salvos** — dá para cadastrar mais de um carro e alternar entre eles.
+- Novos modelos entram editando o catálogo, sem reconstruir o app.
 
-O Fiat Palio Fire 1.0 16V 2001 (variante abaixo) continua sendo o veículo inicial — agora é um dos veículos do catálogo. A especificação completa e a análise de viabilidade estão em [`PROJETO-MYA-CAR.md`](PROJETO-MYA-CAR.md).
+### Veículos em 3D
+- Visualização tridimensional do veículo selecionado: **girar, ver vários ângulos, trocar a cor da carroceria e salvar a personalização**.
+- Modelo **genérico por tipo de carroceria** (hatch, sedan, SUV, picape), leve para a central — a tela avisa que é uma representação genérica, sem fingir que é o modelo exato.
+
+### Modo Técnico (para mecânicos)
+- Área independente, **protegida por PIN** (inicial `mya123`, alterável dentro do próprio Modo Técnico).
+- **Proteção:** bloqueio após 5 tentativas erradas, bloqueio automático ao sair da área, e o PIN nunca aparece em relatórios, registros ou telas.
+- **Diagnóstico OBD2 (ELM327 v1.5):** conectar e desconectar o adaptador, identificar o adaptador e o protocolo do veículo, ler códigos de falha (presentes, pendentes e permanentes), consultar sensores, informações da ECU, dados congelados e monitores de prontidão. **Só mostra dados efetivamente recebidos do veículo — nada inventado.**
+- **Dados do motor em tempo real:** RPM, velocidade, temperatura do líquido de arrefecimento, tensão da bateria, carga do motor, pressão do coletor, temperatura do ar de admissão, posição do acelerador e informações de combustível (conforme o que cada carro/ECU disponibilizar).
+- **Apagar erros após o conserto:** leitura completa → salvar o diagnóstico original → reparo → função APAGAR ERROS → confirmação → comando de limpeza → nova leitura → comparação. O sistema informa se o erro foi apagado, continua presente, voltou após a limpeza, a ECU não permitiu apagar, o adaptador não conseguiu executar ou o código é permanente. **Nunca apaga automaticamente, e apagar o código não significa que o defeito foi consertado** (o app explica isso na tela).
+- **Histórico e relatórios:** cada diagnóstico fica salvo (veículo, data e hora, códigos, sensores, causas analisadas, reparos informados e resultado antes/depois). Dá para consultar diagnósticos anteriores e exportar o relatório.
+
+### Muse integrada ao diagnóstico
+- O botão **"Relatório para a Muse"** envia os dados técnicos: veículo, códigos de falha, sensores, dados congelados, sintomas, testes realizados e histórico.
+- A Muse **analisa o problema e apresenta possíveis causas** (ex.: P0301 — falha de combustão no cilindro 1: vela, bobina, injetor, chicote, entrada falsa de ar, baixa compressão) e explica **quais testes confirmam ou descartam cada hipótese**, além de fazer perguntas (falha em marcha lenta? com motor frio ou quente? luz da injeção piscando?).
+- A análise separa claramente: **dados confirmados** (o que o carro realmente enviou), **hipóteses** (possíveis causas) e **testes recomendados**. A Muse nunca afirma que uma peça está defeituosa só porque apareceu um código.
+- **Antes e depois do reparo:** a Muse compara a leitura inicial com a nova leitura e explica o resultado (ex.: código não detectado na nova leitura é positivo, mas é preciso verificar o funcionamento e acompanhar se a falha retorna).
+- A Muse **não apaga códigos nem executa comandos** no veículo por conta própria — a decisão final é sempre do mecânico.
+
+### Limites e segurança
+- O OBD2 genérico não acessa todos os módulos: ABS, airbag, transmissão, imobilizador, codificações e adaptações exigem protocolos e equipamentos específicos — o app não apresenta essas funções como disponíveis quando não são.
+- Não inventa dados de sensores, não executa comandos perigosos automaticamente e não altera parâmetros da ECU sem suporte específico e confirmação.
+
+O Fiat Palio Fire 1.0 16V 2001 (variante abaixo) continua sendo o veículo inicial — agora é um dos veículos do catálogo. A especificação completa está em [`PROJETO-MYA-CAR.md`](PROJETO-MYA-CAR.md).
 
 ---
 
