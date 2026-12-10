@@ -1,5 +1,7 @@
 package com.rocha.jancarlauncher.ui.builtin
 
+import androidx.compose.ui.unit.dp
+
 import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri

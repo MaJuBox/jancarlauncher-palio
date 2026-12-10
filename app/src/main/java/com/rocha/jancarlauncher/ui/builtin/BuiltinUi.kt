@@ -152,9 +152,9 @@ fun BuiltinRow(
 @Composable
 fun BuiltinMiniButton(
     label: String,
-    onClick: () -> Unit,
     danger: Boolean = false,
     enabled: Boolean = true,
+    onClick: () -> Unit,
 ) {
     val c = JTheme.colors
     Box(

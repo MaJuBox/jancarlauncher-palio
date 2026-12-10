@@ -1,5 +1,7 @@
 package com.rocha.jancarlauncher.ui.settings
 
+import androidx.compose.ui.unit.dp
+
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
