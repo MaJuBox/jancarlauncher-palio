@@ -3,6 +3,7 @@ package com.rocha.jancarlauncher
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.rocha.jancarlauncher.launch.AndroidPackageGateway
@@ -19,6 +20,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Central de carro: a tela não pode apagar nem bloquear sozinha
+        // enquanto o Mya Car estiver aberto (no tablet o Android bloqueia
+        // pelo tempo de espera do sistema se a flag não estiver ligada).
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val app = application as JancarApp
         val bootCount = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1)
         val actions = UiActions(this, app.launchController, SystemSettingsOpener(ContextSettingsStarter(this)))

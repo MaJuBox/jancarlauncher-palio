@@ -48,7 +48,8 @@ fun ScreenOffScreen(onWake: () -> Unit) {
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            // Não limpa FLAG_KEEP_SCREEN_ON: o app inteiro mantém a tela
+            // acesa (MainActivity), inclusive fora da tela apagada.
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
