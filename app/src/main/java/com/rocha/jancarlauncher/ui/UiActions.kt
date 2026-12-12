@@ -29,6 +29,9 @@ class UiActions(
     /** Escolha da usuária por atalho (Ajustes › Atalhos); vazio = tudo embutido (o padrão). */
     var shortcutModes: Map<String, ShortcutMode> = emptyMap()
 
+    /** Para onde vai o "Falar com a Muse": a janela interna do app (ligado no AppRoot); null = navegador. */
+    var onOpenMuse: (() -> Unit)? = null
+
     /**
      * Abre um destino da central, respeitando a escolha do atalho (Ajustes › Atalhos):
      * OCULTO não chega aqui (o item não aparece); APP abre o pacote escolhido — ou a página dele na
@@ -70,10 +73,22 @@ class UiActions(
     }
 
     /**
-     * Falar com a Muse: liga o modo (a bolha com o avatar aparece por cima do navegador) e abre
-     * https://muse.ai no navegador do tablet. A conversa é no navegador; a bolha some ao voltar ao launcher.
+     * Falar com a Muse: abre a janela da Muse DENTRO do Mya Car (WebView de https://muse.ai,
+     * ver ui/muse), sem sair para o navegador — assim o app continua na frente e a tela não apaga
+     * nem bloqueia durante a conversa. Todos os caminhos passam por aqui: atalho da Home, item da
+     * gaveta e comando de voz "falar com a Muse". Sem o destino interno ligado (não deveria
+     * acontecer), cai para o navegador como antes.
      */
     fun openMuse() {
+        val open = onOpenMuse
+        if (open != null) open() else openMuseInBrowser()
+    }
+
+    /**
+     * Caminho antigo, como reserva ("Abrir no navegador" na janela interna): liga o modo (a bolha
+     * com o avatar aparece por cima do navegador) e abre https://muse.ai no navegador do tablet.
+     */
+    fun openMuseInBrowser() {
         (context.applicationContext as? com.rocha.jancarlauncher.JancarApp)?.museMode?.activate()
         openUrl(MUSE_URL, "Muse")
     }

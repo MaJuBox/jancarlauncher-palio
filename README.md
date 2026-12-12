@@ -48,6 +48,7 @@ O Mya Car mantém **todas as funções do JancarLauncher original** (Home com 10
 - A análise separa claramente: **dados confirmados** (o que o carro realmente enviou), **hipóteses** (possíveis causas) e **testes recomendados**. A Muse nunca afirma que uma peça está defeituosa só porque apareceu um código.
 - **Antes e depois do reparo:** a Muse compara a leitura inicial com a nova leitura e explica o resultado (ex.: código não detectado na nova leitura é positivo, mas é preciso verificar o funcionamento e acompanhar se a falha retorna).
 - A Muse **não apaga códigos nem executa comandos** no veículo por conta própria — a decisão final é sempre do mecânico.
+- **Falar com a Muse dentro do app:** o atalho da Home/gaveta e o comando de voz abrem a Muse numa janela do próprio Mya Car (sem sair para o navegador, então a tela não bloqueia na conversa), com login guardado, microfone e anexo de foto; "Abrir no navegador" continua como reserva.
 
 ### Funções embutidas (tablet) e atalhos
 - **No tablet, os botões da central que não existem abrem a função do Mya Car:** rádio por internet (17 estações prontas + as suas, com nome e URL), música local, vídeo local, galeria de fotos, arquivos e equalizador. Se o app da central estiver instalado, ele abre como antes.
@@ -197,21 +198,21 @@ Esta variante adapta o launcher para um **Fiat Palio Fire 1.0 16V 2001 prata**, 
 
 ### Falar com a Muse
 
-Na Home (e na gaveta) há o atalho **"Falar com a Muse"** (ícone de microfone), que abre https://muse.ai no navegador do tablet, onde ela fala pelo microfone do tablet e a Muse responde. Passo a passo: toque no botão → na primeira vez, entre com a conta Muse e permita o microfone no navegador → fale → volte ao launcher pelo botão voltar ou Home.
+Na Home (e na gaveta) há o atalho **"Falar com a Muse"** (ícone de microfone), que abre a Muse numa **janela dentro do próprio Mya Car** (https://muse.ai numa WebView em tela cheia), onde ela fala pelo microfone do tablet e a Muse responde — sem sair para o navegador, então a tela não apaga nem bloqueia durante a conversa. Passo a passo: toque no botão → na primeira vez, entre com a conta Muse e permita o microfone → fale → volte pelo botão voltar ou pelo X da janela. A sessão do login fica guardada (cookies) para as próximas visitas, dá para anexar foto na conversa pelo seletor de arquivos, e a barra da janela tem **"Abrir no navegador"** como reserva (o caminho antigo, com a bolha do avatar por cima do navegador).
 
-**Não existe app nativo da Muse dentro do launcher nem assistente de voz nativo**: conversar com a Muse abre a tela dela no navegador. Não há palavra de ativação.
+**Não existe app nativo da Muse dentro do launcher nem assistente de voz nativo**: a janela interna é o site da Muse dentro do programa, não um componente embutido com memória própria. Não há palavra de ativação.
 
 ### Controle por voz do próprio app (em segundo plano)
 
 Separado da Muse, o launcher tem um **botão flutuante de microfone** (pequeno, no canto inferior esquerdo) que usa o reconhecimento de voz do sistema (o tablet tem internet). Um toque, uma frase, uma ação — sem sair da tela do carro e sem abrir o navegador:
 
-- "abrir painel" · "tocar música" · "pausar" · "próxima" · "abrir rádio" · "mostrar consumo" · "voltar à home" · "falar com a Muse" (este último abre o navegador com a Muse).
+- "abrir painel" · "tocar música" · "pausar" · "próxima" · "abrir rádio" · "mostrar consumo" · "voltar à home" · "falar com a Muse" (este último abre a janela interna da Muse).
 
 Não há palavra de ativação ("acorda, Muse") nem escuta contínua em segundo plano: o app só ouve enquanto o botão está no modo "Ouvindo…". A diferença é esta: **comandos do carro funcionam em segundo plano sem aparecer nada; conversar com a Muse abre a tela dela.**
 
 ### Avatar da Muse na tela do carro
 
-Quando o modo "Falar com a Muse" está ativo, aparece uma **bolha no canto da tela com o avatar da Muse** (um husky branco e cinza), com uma animação simples de pulso e balanço, como se ela estivesse ali falando. Quando a conversa termina ou ela volta ao painel, o avatar some e a Muse volta a ficar em segundo plano, sem aparecer. A animação é decorativa — o app não sabe quando a Muse está falando de verdade no navegador. A bolha usa a permissão de sobreposição de tela (`SYSTEM_ALERT_WINDOW`, a mesma do cartão sobre o Android Auto).
+Na janela interna da Muse, o **avatar (husky) aparece na barra superior** durante a conversa. Quando ela abre a Muse no navegador (botão "Abrir no navegador" da janela), aparece uma **bolha no canto da tela com o avatar da Muse**, com uma animação simples de pulso e balanço, como se ela estivesse ali falando. Quando a conversa termina ou ela volta ao painel, o avatar some e a Muse volta a ficar em segundo plano, sem aparecer. A animação é decorativa — o app não sabe quando a Muse está falando de verdade. A bolha usa a permissão de sobreposição de tela (`SYSTEM_ALERT_WINDOW`, a mesma do cartão sobre o Android Auto).
 
 ### Relatório para a Muse
 

@@ -51,10 +51,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Modo "Falar com a Muse": ativo enquanto a conversa está aberta no navegador do tablet. A Muse não tem app nativo
- * nem escuta o carro: a conversa acontece em https://muse.ai no navegador, e o avatar aparece numa bolha por cima
- * do navegador só durante a conversa (ver [MuseOverlay]). No resto do tempo a Muse fica em segundo plano, sem
- * aparecer — como a Mayra pediu (2026-12-09).
+ * Modo "Falar com a Muse" no navegador (caminho de reserva, "Abrir no navegador" da janela
+ * interna): ativo enquanto a conversa está aberta no navegador do tablet. A conversa normal agora
+ * é na janela interna do app (ui/muse), onde o avatar aparece na barra superior; esta bolha só
+ * entra quando ela abre no navegador. A Muse não tem app nativo nem escuta o carro: a conversa
+ * acontece em https://muse.ai, e o avatar aparece numa bolha por cima do navegador só durante a
+ * conversa (ver [MuseOverlay]). No resto do tempo a Muse fica em segundo plano, sem aparecer —
+ * como a Mayra pediu (2026-12-09).
  */
 class MuseMode {
     private val _active = MutableStateFlow(false)

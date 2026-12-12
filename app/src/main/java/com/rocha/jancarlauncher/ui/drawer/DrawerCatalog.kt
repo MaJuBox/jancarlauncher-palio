@@ -48,7 +48,8 @@ object DrawerCatalog {
         DrawerEntry("retroarch", "Jogos", Kind.App, DrawerIcon.Games, app("retroarch", "Jogos", "com.retroarch"), altPkgs = listOf("com.retroarch.ra32", "com.retroarch.aarch64")),
         // Site de jogo aberto no navegador (atalho pedido em 2026-12-06).
         DrawerEntry("nfsu2", "NFSU2", Kind.App, DrawerIcon.Web, url = "https://nfsu2.xyz/"),
-        // Falar com a Muse por voz: abre https://muse.ai no navegador do tablet (pedido da Mayra, 2026-12-09).
+        // Falar com a Muse por voz: abre a janela interna da Muse (ui/muse) — o id "muse" é
+        // interceptado em UiActions.openDrawerEntry; a url fica só para o item contar como disponível.
         DrawerEntry("muse", "Muse", Kind.App, DrawerIcon.Mic, url = MUSE_URL),
     )
 

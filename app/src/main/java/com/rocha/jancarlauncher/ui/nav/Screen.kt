@@ -23,5 +23,7 @@ package com.rocha.jancarlauncher.ui.nav
  * [BuiltinFiles] = arquivos embutido (tablet), idem para o gerenciador de arquivos da central.
  * [BuiltinEq] = equalizador embutido (tablet), idem para o EQ da central.
  * [ShortcutPicker] = escolher app de um atalho, aberto pela seção Atalhos dos Ajustes.
+ * [Muse] = Muse numa janela dentro do app (WebView de muse.ai), aberta pelo atalho da Home/gaveta
+ * e pelo comando de voz "falar com a Muse" (ver `ui/muse`).
  */
-enum class Screen { Welcome, Home, Drawer, Off, Dash, Car, Settings, Obd, Library, Map, VehicleSelect, Car3d, TechPin, TechHome, TechDiagnosis, TechClear, TechChangePin, TechHistory, BuiltinRadio, BuiltinMusic, BuiltinVideo, BuiltinGallery, BuiltinFiles, BuiltinEq, ShortcutPicker }
+enum class Screen { Welcome, Home, Drawer, Off, Dash, Car, Settings, Obd, Library, Map, VehicleSelect, Car3d, TechPin, TechHome, TechDiagnosis, TechClear, TechChangePin, TechHistory, BuiltinRadio, BuiltinMusic, BuiltinVideo, BuiltinGallery, BuiltinFiles, BuiltinEq, ShortcutPicker, Muse }

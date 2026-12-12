@@ -1,6 +1,6 @@
 package com.rocha.jancarlauncher.launch
 
-/** Falar com a Muse pelo carro: abre https://muse.ai no navegador da central (ver README da variante Palio). */
+/** Falar com a Muse pelo carro: https://muse.ai na janela interna do app (ui/muse; reserva: navegador). */
 const val MUSE_URL = "https://muse.ai"
 
 /** Tabela única de destinos. Trocar um destino = editar uma linha aqui. */

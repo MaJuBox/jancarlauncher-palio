@@ -51,6 +51,7 @@ import com.rocha.jancarlauncher.ui.car3d.Car3dRoute
 import com.rocha.jancarlauncher.ui.car3d.CarPaint
 import com.rocha.jancarlauncher.ui.catalog.VehicleSelectRoute
 import com.rocha.jancarlauncher.ui.history.DiagnosisHistoryRoute
+import com.rocha.jancarlauncher.ui.muse.MuseRoute
 import com.rocha.jancarlauncher.ui.tech.ChangePinRoute
 import com.rocha.jancarlauncher.ui.tech.ClearCodesRoute
 import com.rocha.jancarlauncher.ui.tech.DiagnosisRoute
@@ -124,6 +125,8 @@ fun AppRoot(
     var techReturn by remember { mutableStateOf<Screen>(Screen.Settings) }
     // Atalhos configuráveis: o atalho aberto no seletor de app e os modos salvos (embutido/app/escondido).
     var shortcutPickerId by remember { mutableStateOf<String?>(null) }
+    // Para onde volta a janela interna da Muse: a tela de onde ela foi aberta (Home, gaveta etc.).
+    var museReturn by remember { mutableStateOf<Screen>(Screen.Home) }
     val shortcutModes by settings.shortcutModes.collectAsState(initial = emptyMap())
     // Atalhos escondidos (Ajustes › Atalhos): não aparecem na Home (as chaves são os ids dos atalhos).
     val hiddenHomeApps = remember(shortcutModes) { shortcutModes.filterValues { it is ShortcutMode.Hidden }.keys }
@@ -230,6 +233,14 @@ fun AppRoot(
                 Builtin.Files -> Screen.BuiltinFiles
                 Builtin.Eq -> Screen.BuiltinEq
             }
+        }
+        // "Falar com a Muse" (Home, gaveta e comando de voz) abre a janela interna, sem sair do app.
+        actions.onOpenMuse = {
+            museReturn = when (screen) {
+                null, Screen.Muse, Screen.Off, Screen.Welcome -> Screen.Home
+                else -> screen!!
+            }
+            screen = Screen.Muse
         }
     }
     androidx.compose.runtime.SideEffect {
@@ -406,6 +417,9 @@ fun AppRoot(
             screen == Screen.BuiltinRadio || screen == Screen.BuiltinMusic || screen == Screen.BuiltinVideo ||
                 screen == Screen.BuiltinGallery || screen == Screen.BuiltinFiles || screen == Screen.BuiltinEq -> screen = Screen.Home
             screen == Screen.ShortcutPicker -> screen = Screen.Settings
+            // Janela da Muse: o voltar da própria tela anda no histórico da página antes de fechar;
+            // este é só o caminho de reserva.
+            screen == Screen.Muse -> screen = museReturn
             // Home/Boas-vindas: a tela inicial não "sai" com o botão voltar.
         }
     }
@@ -641,6 +655,11 @@ fun AppRoot(
                 shortcutId = shortcutPickerId ?: "radio",
                 onBack = { screen = Screen.Settings },
             )
+            // Muse dentro do Mya Car: janela interna (WebView), com "abrir no navegador" de reserva.
+            Screen.Muse -> MuseRoute(
+                onBack = { screen = museReturn },
+                onOpenInBrowser = { actions.openMuseInBrowser() },
+            )
             Screen.Drawer -> DrawerScreen(
                 isDark = isDark,
                 gateway = gateway,
@@ -650,8 +669,9 @@ fun AppRoot(
             )
             }
         }
-        // Botão flutuante de voz: pequeno e discreto, no canto de baixo; some nas Boas-vindas e na tela apagada.
-        if (current != Screen.Welcome && current != Screen.Off) {
+        // Botão flutuante de voz: pequeno e discreto, no canto de baixo; some nas Boas-vindas, na tela
+        // apagada e na janela da Muse (lá ele cobriria o campo da conversa — o microfone é o da página).
+        if (current != Screen.Welcome && current != Screen.Off && current != Screen.Muse) {
             VoiceMicFab(listening = voiceListening, onClick = ::startVoiceListen)
         }
         }

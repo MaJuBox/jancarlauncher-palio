@@ -292,5 +292,20 @@ local, sem push):
   `READ_MEDIA_IMAGES`.
 - Novas dependências: Media3 ExoPlayer 1.6.1 (a 1.7.x exige compileSdk 37 — não usar) e
   media3-ui; permissões de mídia (API 33+) + `MODIFY_AUDIO_SETTINGS` (equalizador) no manifest.
+- **Muse dentro do Mya Car (2026-12-11, pedido da Mayra):** "Falar com a Muse" (atalho da Home,
+  item da gaveta e comando de voz) abre `ui/muse/MuseScreen.kt` — WebView em tela cheia de
+  https://muse.ai dentro do app, em vez do navegador externo (que jogava o Mya Car para
+  segundo plano e a tela voltava a bloquear). JavaScript/DOM storage ligados, cookies de terceiros
+  aceitos e gravados (`CookieManager.flush`) para o login persistir, User-Agent de Chrome de
+  tablet (o UA padrão da WebView, com "; wv", costuma tomar `disallowed_useragent` no login do
+  Google), microfone/câmera da página via `onPermissionRequest` (concede só com RECORD_AUDIO/
+  CAMERA do Android; sem a permissão, pede na hora), anexo de foto via `onShowFileChooser`
+  (seletor do sistema), barra com voltar (histórico da página antes de fechar), avatar na barra
+  superior, X e "Abrir no navegador" de reserva (caminho antigo, com a bolha do avatar por cima
+  do navegador). Rota `Screen.Muse`, restaura para a Home se o processo morrer; botão flutuante
+  de voz some nessa tela (cobriria o campo da conversa). Sem dependência nova (WebView é da
+  plataforma); permissão CAMERA nova no manifest (feature de câmera opcional). **Não verificado:**
+  login, microfone e anexo só dá para testar no tablet da Mayra — se o login do Google recusar a
+  WebView mesmo com UA de Chrome, o caminho é o botão "Abrir no navegador".
 - Pendente de validação no build do GitHub Actions e no tablet (rádio, mídia local, EQ,
   atalhos e o fundo de circuito nas telas).

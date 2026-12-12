@@ -94,8 +94,8 @@ class HomeParts(
         HomeItem("radio", JIcons.Radio, "Rádio") { actions.open(AppTargets.RADIO) },
         // Chamadas no lugar do Vídeo (pedido do usuário, 2026-11-15); o Vídeo foi para a gaveta.
         HomeItem("calls", JIcons.Phone, "Chamadas") { actions.open(AppTargets.CALLS) },
-        // Falar com a Muse por voz: abre https://muse.ai no navegador do tablet (a voz é pelo microfone do
-        // tablet, no navegador; não há assistente de voz nativo dentro do launcher). Pedido da Mayra, 2026-12-09.
+        // Falar com a Muse por voz: abre a janela interna da Muse (ui/muse), sem sair do app.
+        // Pedido da Mayra, 2026-12-09; janela interna em 2026-12-11.
         HomeItem("muse", JIcons.Mic, "Muse") { actions.openMuse() },
     ).filter { it.key !in hiddenApps }
     val shortcuts = listOf(

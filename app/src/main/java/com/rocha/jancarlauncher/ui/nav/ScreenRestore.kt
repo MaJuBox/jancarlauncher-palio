@@ -11,7 +11,8 @@ object ScreenRestore {
         Screen.VehicleSelect, Screen.Car3d, Screen.TechPin, Screen.TechHome, Screen.TechDiagnosis,
         Screen.TechClear, Screen.TechChangePin, Screen.TechHistory, Screen.BuiltinRadio, Screen.BuiltinMusic,
         Screen.BuiltinVideo, Screen.BuiltinGallery, Screen.BuiltinFiles, Screen.BuiltinEq,
-        Screen.ShortcutPicker -> Screen.Home
+        // A janela da Muse também não restaura direto: processo recriado volta para a Home.
+        Screen.ShortcutPicker, Screen.Muse -> Screen.Home
         Screen.Off -> Screen.Welcome
         Screen.Home, Screen.Welcome, null -> saved
     }

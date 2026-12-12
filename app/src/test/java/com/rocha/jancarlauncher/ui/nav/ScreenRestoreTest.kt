@@ -49,6 +49,12 @@ class ScreenRestoreTest {
     @Test fun obdRestoresToHome() {
         assertEquals(Screen.Home, ScreenRestore.restore("Obd"))
     }
+
+    @Test fun museWindowRestoresToHome() {
+        // Processo recriado não volta direto para a janela da Muse.
+        assertEquals(Screen.Home, ScreenRestore.onRestore(Screen.Muse))
+        assertEquals(Screen.Home, ScreenRestore.restore(ScreenRestore.save(Screen.Muse)))
+    }
     @Test fun removedObdScreens_areIgnored_theLaunchDecides() {
         // OBD Cliente e Sensores viraram abas da tela OBD (1.17.0): um estado salvo com esses nomes não pode quebrar.
         assertEquals(null, ScreenRestore.restore("ObdClient"))
