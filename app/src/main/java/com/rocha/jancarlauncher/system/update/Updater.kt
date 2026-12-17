@@ -144,10 +144,10 @@ class Updater(private val context: Context) {
         connectTimeout = 10_000
         readTimeout = 20_000
         instanceFollowRedirects = false
-        setRequestProperty("User-Agent", "JancarLauncher-updater")
+        setRequestProperty("User-Agent", "MyaCar-updater")
     }
 
     companion object {
-        const val LATEST_URL = "https://api.github.com/repos/Rochafelip/JancarLauncher/releases/latest"
+        const val LATEST_URL = "https://api.github.com/repos/MaJuBox/jancarlauncher-palio/releases/latest"
     }
 }

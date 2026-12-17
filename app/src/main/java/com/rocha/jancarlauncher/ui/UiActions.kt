@@ -32,6 +32,9 @@ class UiActions(
     /** Para onde vai o "Falar com a Muse": a janela interna do app (ligado no AppRoot); null = navegador. */
     var onOpenMuse: (() -> Unit)? = null
 
+    /** Para onde vai o Spotify: a tela interna de playlists/controles (ligado no AppRoot); null = app externo. */
+    var onOpenSpotify: (() -> Unit)? = null
+
     /**
      * Abre um destino da central, respeitando a escolha do atalho (Ajustes › Atalhos):
      * OCULTO não chega aqui (o item não aparece); APP abre o pacote escolhido — ou a página dele na
@@ -43,6 +46,12 @@ class UiActions(
         when (val mode = def?.let { shortcutModes[it.id] } ?: ShortcutMode.Builtin) {
             ShortcutMode.Hidden -> return
             is ShortcutMode.App -> {
+                // Atalho apontando para o Spotify abre a tela interna (playlists sem sair do Mya Car),
+                // em vez de jogar o app do Spotify na frente.
+                if (mode.pkg == com.rocha.jancarlauncher.spotify.SpotifyConfig.PACKAGE && onOpenSpotify != null) {
+                    onOpenSpotify?.invoke()
+                    return
+                }
                 val appTarget = AppTarget.unconfigured(mode.pkg, def?.name ?: mode.pkg, Kind.App)
                 val result = controller.openPackage(mode.pkg, appTarget.displayName)
                 if (result is LaunchResult.NotInstalled) {
@@ -100,6 +109,7 @@ class UiActions(
     fun openDrawerEntry(entry: DrawerEntry) {
         when {
             entry.id == "muse" -> openMuse()
+            entry.id == "spotify" -> onOpenSpotify?.invoke() ?: openUrl(entry.url ?: "https://open.spotify.com", entry.name)
             entry.settingsAction != null -> openSettings(entry.settingsAction)
             entry.url != null -> openUrl(entry.url, entry.name)
             entry.target != null -> open(entry.target)

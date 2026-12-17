@@ -25,5 +25,7 @@ package com.rocha.jancarlauncher.ui.nav
  * [ShortcutPicker] = escolher app de um atalho, aberto pela seção Atalhos dos Ajustes.
  * [Muse] = Muse numa janela dentro do app (WebView de muse.ai), aberta pelo atalho da Home/gaveta
  * e pelo comando de voz "falar com a Muse" (ver `ui/muse`).
+ * [Spotify] = Spotify dentro do Mya Car (playlists e controles), aberto pela gaveta e pelo atalho de música
+ * quando ele aponta para o Spotify (ver `ui/spotify`).
  */
-enum class Screen { Welcome, Home, Drawer, Off, Dash, Car, Settings, Obd, Library, Map, VehicleSelect, Car3d, TechPin, TechHome, TechDiagnosis, TechClear, TechChangePin, TechHistory, BuiltinRadio, BuiltinMusic, BuiltinVideo, BuiltinGallery, BuiltinFiles, BuiltinEq, ShortcutPicker, Muse }
+enum class Screen { Welcome, Home, Drawer, Off, Dash, Car, Settings, Obd, Library, Map, VehicleSelect, Car3d, TechPin, TechHome, TechDiagnosis, TechClear, TechChangePin, TechHistory, BuiltinRadio, BuiltinMusic, BuiltinVideo, BuiltinGallery, BuiltinFiles, BuiltinEq, ShortcutPicker, Muse, Spotify }

@@ -242,6 +242,8 @@ fun AppRoot(
             }
             screen = Screen.Muse
         }
+        // Spotify dentro do Mya Car (gaveta e atalho de música apontando para o Spotify).
+        actions.onOpenSpotify = { screen = Screen.Spotify }
     }
     androidx.compose.runtime.SideEffect {
         bridge.state = shownNow
@@ -261,6 +263,8 @@ fun AppRoot(
 
     // Tela inicial: Boas-vindas na 1ª abertura após reinício (ou quando a ativação por "acordar" pediu).
     LaunchedEffect(Unit) {
+        // Volta do login do Spotify com o processo morto: abre direto na tela do Spotify para confirmar.
+        if (com.rocha.jancarlauncher.spotify.SpotifyCallbackBus.pending != null) screen = Screen.Spotify
         if (screen == null) {
             val saved = settings.lastBootCount.first()
             screen = if (forceWelcome || WelcomePolicy.shouldShowOnLaunch(bootCount, saved)) Screen.Welcome else Screen.Home
@@ -417,6 +421,7 @@ fun AppRoot(
             screen == Screen.BuiltinRadio || screen == Screen.BuiltinMusic || screen == Screen.BuiltinVideo ||
                 screen == Screen.BuiltinGallery || screen == Screen.BuiltinFiles || screen == Screen.BuiltinEq -> screen = Screen.Home
             screen == Screen.ShortcutPicker -> screen = Screen.Settings
+            screen == Screen.Spotify -> screen = Screen.Home
             // Janela da Muse: o voltar da própria tela anda no histórico da página antes de fechar;
             // este é só o caminho de reserva.
             screen == Screen.Muse -> screen = museReturn
@@ -659,6 +664,10 @@ fun AppRoot(
             Screen.Muse -> MuseRoute(
                 onBack = { screen = museReturn },
                 onOpenInBrowser = { actions.openMuseInBrowser() },
+            )
+            Screen.Spotify -> com.rocha.jancarlauncher.ui.spotify.SpotifyRoute(
+                nowPlaying = nowPlaying,
+                onBack = { screen = Screen.Home },
             )
             Screen.Drawer -> DrawerScreen(
                 isDark = isDark,

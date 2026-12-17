@@ -51,6 +51,9 @@ object DrawerCatalog {
         // Falar com a Muse por voz: abre a janela interna da Muse (ui/muse) — o id "muse" é
         // interceptado em UiActions.openDrawerEntry; a url fica só para o item contar como disponível.
         DrawerEntry("muse", "Muse", Kind.App, DrawerIcon.Mic, url = MUSE_URL),
+        // Spotify dentro do Mya Car (playlists/controles sem sair do app): o id "spotify" é interceptado em
+        // UiActions.openDrawerEntry; a url fica só para o item contar como disponível.
+        DrawerEntry("spotify", "Spotify", Kind.App, DrawerIcon.BtMusic, url = "https://open.spotify.com"),
     )
 
     /** Pacotes que valem para o item: o principal e os alternativos. */

@@ -12,7 +12,7 @@ object ScreenRestore {
         Screen.TechClear, Screen.TechChangePin, Screen.TechHistory, Screen.BuiltinRadio, Screen.BuiltinMusic,
         Screen.BuiltinVideo, Screen.BuiltinGallery, Screen.BuiltinFiles, Screen.BuiltinEq,
         // A janela da Muse também não restaura direto: processo recriado volta para a Home.
-        Screen.ShortcutPicker, Screen.Muse -> Screen.Home
+        Screen.ShortcutPicker, Screen.Muse, Screen.Spotify -> Screen.Home
         Screen.Off -> Screen.Welcome
         Screen.Home, Screen.Welcome, null -> saved
     }

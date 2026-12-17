@@ -25,7 +25,9 @@ import com.rocha.jancarlauncher.ui.theme.JancarType
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Ajustes › Atualizar o launcher: pelo GitHub (última release) ou por um APK do pendrive. */
+/** Ajustes › Ver atualização: mostra a versão atual, procura a última release do Mya Car no GitHub
+ * (MaJuBox/jancarlauncher-palio) e, havendo versão nova, baixa e abre a instalação por cima
+ * (mesma assinatura fixa). Também aceita um APK de arquivo/pendrive. */
 @Composable
 fun UpdateSection() {
     val app = LocalContext.current.applicationContext as JancarApp
@@ -56,15 +58,19 @@ fun UpdateSection() {
         if (uri != null) scope.launch { busy = true; installChecked(updater.copyFromUri(uri)); busy = false }
     }
 
-    SettingsCard("Atualizar o launcher") {
+    SettingsCard("Ver atualização") {
+        BasicText(
+            "Versão atual do Mya Car: ${BuildConfig.VERSION_NAME}",
+            style = JancarType.body.copy(color = c.muted),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsButton("Procurar no GitHub", enabled = !busy, onClick = {
+            SettingsButton("Ver atualização", enabled = !busy, onClick = {
                 scope.launch {
                     busy = true; found = emptyList(); status = "Procurando…"
                     val r = updater.checkGitHub()
                     release = r?.takeIf { UpdateRules.isNewer(it.tag, BuildConfig.VERSION_NAME) }
                     status = when {
-                        r == null -> "Sem internet ou GitHub fora do ar."
+                        r == null -> "Sem internet ou nenhuma atualização publicada ainda."
                         release == null -> "Você já tem a mais nova (${BuildConfig.VERSION_NAME})."
                         else -> null
                     }
@@ -103,4 +109,4 @@ fun UpdateSection() {
 }
 
 private const val NO_PERMISSION =
-    "O Android não deixa o launcher instalar apps. Libere uma vez por adb: appops set com.rocha.jancarlauncher REQUEST_INSTALL_PACKAGES allow"
+    "O Android não deixa o Mya Car instalar apps. Libere em Ajustes do Android › Apps › Mya Car › Instalar apps desconhecidos (na central, uma vez por adb: appops set com.mya.car REQUEST_INSTALL_PACKAGES allow)."

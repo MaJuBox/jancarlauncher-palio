@@ -309,3 +309,32 @@ local, sem push):
   WebView mesmo com UA de Chrome, o caminho é o botão "Abrir no navegador".
 - Pendente de validação no build do GitHub Actions e no tablet (rádio, mídia local, EQ,
   atalhos e o fundo de circuito nas telas).
+
+## Spotify dentro do app, pacote próprio, assinatura fixa e "Ver atualização" (2026-12-17)
+
+Pedido da Mayra: playlist do Spotify direto no Mya Car (escolher música sem sair, capa/nome/artista,
+play/pause/próxima/anterior; vídeo quando a música tiver) junto com a versão que instala sem desinstalar
+o antigo, e um "Ver atualização" dentro do app. Spotify dela é Premium.
+
+- **Pacote próprio `com.mya.car`** (versão 1.18.0, versionCode 34): instala ao lado do antigo
+  (`com.rocha.jancarlauncher`), sem desinstalar. Configurações/fotos/login do antigo não migram.
+- **Assinatura fixa**: chave fora do repo (`~/workspace/mya-car-signing/`, nunca versionar/mandar em chat);
+  `app/build.gradle.kts` lê `signing.properties` de lá (ou `MYA_CAR_SIGNING_PROPS`); GitHub Actions restaura
+  dos segredos `MYA_CAR_KEYSTORE_BASE64` etc. Sem a chave, release sai debug (só teste, não distribuir) —
+  era a causa do "aplicação não instalada" (cada build do Actions tinha uma chave de debug diferente).
+  Fingerprints públicas e processo completo: `docs/SPOTIFY-E-ATUALIZACAO.md`.
+- **Spotify** (`spotify/` + `ui/spotify/SpotifyScreen.kt`, tela `Screen.Spotify` na gaveta; atalho de música
+  apontando para o Spotify abre essa tela): Web API oficial com OAuth PKCE (escopos playlist/player),
+  playlists e músicas da conta, tocar sem sair do app, capa grande/fundo animado, play/pause/próxima/
+  anterior, reserva pela sessão de mídia do Android. Quem toca é o app do Spotify em segundo plano.
+  Vídeo/Canvas o Spotify não libera para outros apps — botão "Abrir o Spotify" para ver lá.
+  Tokens cifrados no AndroidKeyStore; senha só na página oficial do Spotify.
+  **Falta o Client ID** de um app de desenvolvedor na conta da Mayra (gratuito, passo a passo curto na
+  própria tela e em `docs/SPOTIFY-E-ATUALIZACAO.md`): colar na tela do Spotify ou embutir no build
+  (`-PspotifyClientId=`). Sem ele, a tela explica o passo e os controles da sessão de mídia continuam.
+- **Ver atualização** (Ajustes): o atualizador que já existia apontava para o repo original
+  (Rochafelip/JancarLauncher); agora aponta para `MaJuBox/jancarlauncher-palio` releases/latest, mostra a
+  versão atual, baixa o APK da release, confere pacote/assinatura/versão e abre a instalação por cima.
+  Publicar atualização = release com tag `v<versionName>` + APK assinado com a chave fixa anexado.
+- Testes novos: `app/src/test/.../spotify/SpotifyTest.kt` (PKCE RFC 7636, URL de autorização, leitura de
+  playlists/músicas/tocando-agora, JSON quebrado). Workflow agora roda `testReleaseUnitTest` antes do APK.

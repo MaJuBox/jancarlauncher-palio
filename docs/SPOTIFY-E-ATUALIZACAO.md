@@ -1,0 +1,77 @@
+# Spotify no Mya Car, assinatura fixa e "Ver atualização"
+
+Estado em 2026-12-17 (versão 1.18.0, versionCode 34).
+
+## Pacote e assinatura (instalar sem desinstalar)
+
+- A partir da 1.18.0 o Mya Car tem pacote próprio: **`com.mya.car`** (antes `com.rocha.jancarlauncher`).
+  Instala ao lado do antigo, sem precisar desinstalar; depois de conferir, o antigo pode ser removido
+  (se ele for a tela inicial padrão, troque a tela inicial para o novo antes de remover o antigo).
+- Configurações, fotos de carro e login da Muse do app antigo **não migram** (para o Android é outro app).
+  Também resetam: permissões (Bluetooth/localização/mídia/microfone/câmera), acesso ao listener de
+  notificação (cartão "tocando agora"), overlay e a escolha de tela inicial padrão — conceder de novo
+  no app novo, uma vez cada.
+- Assinatura **fixa**: toda versão oficial é assinada com a mesma chave, então as próximas instalam por cima.
+  - A chave privada fica **fora do repositório**, em `~/workspace/mya-car-signing/mya-car.keystore`
+    (+ `signing.properties` com as senhas, permissão 600). Nunca subir, nunca mandar em chat.
+    **Sem essa chave não dá para atualizar por cima** — guardar cópia de segurança fora da VM.
+  - Fingerprint pública da chave (para o painel do Spotify e conferência):
+    - SHA-1: `F3:75:2D:C3:77:9E:D4:AF:E6:8C:9D:BA:92:81:A9:59:09:50:B2:A0`
+    - SHA-256: `07:D2:34:36:0C:55:F2:20:F0:12:B9:B2:04:3D:57:6E:DB:CC:E7:5F:E9:3B:4D:90:55:5A:6B:AC:E4:2D:2C:98`
+  - `app/build.gradle.kts` lê `signing.properties` (caminho padrão acima, ou `MYA_CAR_SIGNING_PROPS` /
+    `-PmyaCarSigningProps=...`). Sem a chave, o release sai com assinatura de debug — só para teste,
+    **não distribuir** (cada máquina tem uma chave de debug diferente e o Android recusa instalar por cima).
+  - GitHub Actions: o workflow restaura a chave dos segredos do repositório
+    `MYA_CAR_KEYSTORE_BASE64`, `MYA_CAR_STORE_PASSWORD`, `MYA_CAR_KEY_PASSWORD`, `MYA_CAR_KEY_ALIAS`
+    (gravados fora do checkout). **Sem os segredos o workflow falha de propósito** (nunca gera APK
+    debug disfarçado de oficial) e, depois de compilar, confere o SHA-256 do certificado do APK
+    contra o fingerprint acima.
+
+## "Ver atualização" (Ajustes)
+
+- Ajustes › **Ver atualização** mostra a versão atual e procura a última release de
+  `MaJuBox/jancarlauncher-palio` (`releases/latest`). Havendo tag mais nova que a versão instalada
+  (ex.: `v1.19.0` > `1.18.0`), baixa o `.apk` da release, confere pacote + assinatura + versão
+  (`UpdateRules.verdict`: só o mesmo app, mesma chave, versão maior) e abre a instalação do Android.
+- Para publicar uma atualização: subir o código, gerar o APK **assinado com a chave fixa** e criar uma
+  release no GitHub com tag `v<versionName>` e o APK anexado. Sem release publicada, o botão responde
+  que nenhuma atualização foi publicada ainda.
+- Na primeira vez o Android pode pedir permissão de "instalar apps desconhecidos" para o Mya Car
+  (Ajustes do Android › Apps › Mya Car). Na central, uma vez por adb:
+  `appops set com.mya.car REQUEST_INSTALL_PACKAGES allow`.
+
+## Spotify dentro do Mya Car
+
+- Tela **Spotify** na gaveta; o atalho de música apontando para o Spotify também abre essa tela
+  (em vez de jogar o app do Spotify na frente).
+- Mostra o que está tocando (capa grande, nome, artista), play/pause/próxima/anterior e as playlists
+  da conta, com as músicas de cada playlist — tocar numa música toca sem sair do Mya Car.
+- Quem toca é o app do Spotify em segundo plano (regra do Spotify); os comandos vão pela Web API
+  oficial (OAuth PKCE, escopos de playlist e player). Escolher música/controlar pede **Premium**.
+  Reserva: se a API disser que não há aparelho ativo, os controles usam a sessão de mídia do Android
+  (a mesma do cartão da Home) quando ela é do Spotify.
+- **Vídeo/Canvas não é liberado** para outros apps: capa grande com fundo animado dentro do Mya Car e
+  botão "Abrir o Spotify" para ver o vídeo no app dele.
+- Tokens ficam cifrados no AndroidKeyStore (AES-256/GCM); a senha é digitada só na página oficial do
+  Spotify. Nada de token em log/relatório.
+
+### O que falta para as playlists funcionarem: Client ID (uma vez só, pela dona da conta)
+
+A Web API exige um Client ID de um app de desenvolvedor Spotify registrado na conta da Mayra.
+O Mya Car já está pronto para receber: colar na própria tela do Spotify (fica guardado no tablet)
+ou embutir no build (`-PspotifyClientId=...` / env `SPOTIFY_CLIENT_ID`).
+
+Passo a passo (gratuito, logada ela mesma):
+1. Abrir https://developer.spotify.com/dashboard e entrar com o Spotify Premium dela.
+2. "Create app": nome `Mya Car`, descrição qualquer.
+3. Em **Redirect URI**, colar exatamente: `myacar://spotify-callback`
+4. Se pedir pacote/fingerprint (Android): pacote `com.mya.car`, SHA-1
+   `F3:75:2D:C3:77:9E:D4:AF:E6:8C:9D:BA:92:81:A9:59:09:50:B2:A0`.
+5. Salvar, abrir o app criado e copiar o **Client ID**.
+6. No Mya Car: gaveta › Spotify › colar o Client ID › Salvar › Entrar no Spotify (login na página oficial).
+
+Observação: app de desenvolvedor em modo de desenvolvimento atende a própria conta (e poucos usuários
+cadastrados no painel); para uso pessoal da Mayra isso basta. Nas regras atuais do Spotify (fev/2026),
+nesse modo as músicas só abrem em playlists **dela ou colaborativas** — playlist de outra pessoa que ela
+só segue aparece na lista, mas não abre as músicas aqui dentro (tocar pelo app do Spotify continua normal).
+A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.

@@ -31,6 +31,11 @@ class MainActivity : ComponentActivity() {
         val brightness = BrightnessController(this)
         // Boas-vindas pedida pelo aviso de "acordou", ou porque o SCREEN_ON passou enquanto o processo estava morto.
         val forceWelcome = intent?.getBooleanExtra(EXTRA_SHOW_WELCOME, false) == true || app.wakeTracker.onLaunch()
+        // Volta do login do Spotify (myacar://spotify-callback): entrega para a tela do Spotify confirmar.
+        intent?.data?.takeIf { it.scheme == "myacar" }?.let {
+            com.rocha.jancarlauncher.spotify.SpotifyCallbackBus.deliver(it.toString())
+            events.tryEmit(Screen.Spotify)
+        }
         setContent {
             AppRoot(
                 settings = app.settings,
@@ -49,6 +54,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         when {
+            intent.data?.scheme == "myacar" -> {
+                com.rocha.jancarlauncher.spotify.SpotifyCallbackBus.deliver(intent.data.toString())
+                events.tryEmit(Screen.Spotify)
+            }
             intent.getBooleanExtra(EXTRA_SHOW_WELCOME, false) -> events.tryEmit(Screen.Welcome)
             Intent.CATEGORY_HOME in (intent.categories ?: emptySet()) -> events.tryEmit(Screen.Home)
         }
