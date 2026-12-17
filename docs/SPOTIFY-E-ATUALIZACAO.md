@@ -75,3 +75,14 @@ cadastrados no painel); para uso pessoal da Mayra isso basta. Nas regras atuais 
 nesse modo as músicas só abrem em playlists **dela ou colaborativas** — playlist de outra pessoa que ela
 só segue aparece na lista, mas não abre as músicas aqui dentro (tocar pelo app do Spotify continua normal).
 A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.
+
+## 1.18.1 (2026-12-17) — Muse dentro do app: fim da tela branca muda
+
+- Relato da Mayra: Muse dentro do app só tela branca. A tela só tratava erro de rede da página
+  principal; erro HTTP, erro SSL, morte do processo da página e página carregada mas vazia
+  (SPA que não montou/cache preso) não geravam aviso nenhum.
+- Correção em `ui/muse/MuseScreen.kt`: aviso visível "Abrindo a Muse…" com progresso; depois de
+  15 s carregando, aviso de demora com "Tentar de novo" (limpa o cache e recarrega sem cache) e
+  "Abrir no navegador"; erro HTTP/SSL/processo morto e página vazia (checagem de texto 4 s após
+  terminar) caem no painel de erro com tentar de novo; janelas do login (window.open) são
+  redirecionadas para a mesma WebView (`setSupportMultipleWindows` + `onCreateWindow`).

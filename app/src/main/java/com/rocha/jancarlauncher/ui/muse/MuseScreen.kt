@@ -7,12 +7,17 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.view.ViewGroup
+import android.net.http.SslError
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -38,7 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +103,10 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
     var progress by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var pageError by remember { mutableStateOf(false) }
+    var slowLoading by remember { mutableStateOf(false) }
+    var rendererGone by remember { mutableStateOf(false) }
+    var generation by remember { mutableIntStateOf(0) }
+    var attempts by remember { mutableIntStateOf(0) }
 
     fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -151,7 +162,7 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
         callback?.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
     }
 
-    val webView = remember {
+    val webView = remember(generation) {
         // Cookies: a sessão do login precisa sobreviver entre visitas (inclusive cookies de terceiros,
         // que o login usa). Sem isto ela teria que entrar de novo toda vez.
         CookieManager.getInstance().setAcceptCookie(true)
@@ -172,6 +183,12 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                 // Resposta por voz da Muse pode tocar sem toque na página.
                 mediaPlaybackRequiresUserGesture = false
                 javaScriptCanOpenWindowsAutomatically = true
+                // Login pode abrir janela (window.open): sem isto a janela nasce morta e a tela
+                // fica branca sem aviso. A janela filha é redirecionada para esta mesma WebView.
+                setSupportMultipleWindows(true)
+                cacheMode = WebSettings.LOAD_DEFAULT
+                loadsImagesAutomatically = true
+                blockNetworkImage = false
                 builtInZoomControls = true
                 displayZoomControls = false
             }
@@ -199,12 +216,61 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                     loading = true
                     pageError = false
+                    slowLoading = false
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
                     loading = false
+                    slowLoading = false
                     // Grava os cookies na hora: se o processo morrer, o login não se perde.
                     CookieManager.getInstance().flush()
+                    // Página "carregada" mas vazia (SPA que não montou, cache preso, WebView antiga):
+                    // sem esta checagem era exatamente a tela branca muda relatada em 2026-12-17.
+                    fun checkBlank(again: Boolean) {
+                        if (view.url != url || loading) return
+                        view.evaluateJavascript(
+                            "(document.body ? document.body.innerText.trim().length : 0)",
+                        ) { result ->
+                            val chars = result?.trim('"')?.toIntOrNull() ?: 0
+                            if (chars < 5 && !loading) {
+                                if (again) {
+                                    view.postDelayed({ checkBlank(false) }, 4000)
+                                } else {
+                                    pageError = true
+                                }
+                            }
+                        }
+                    }
+                    view.postDelayed({ checkBlank(true) }, 4000)
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    errorResponse: WebResourceResponse,
+                ) {
+                    if (request.isForMainFrame && errorResponse.statusCode >= 400) {
+                        loading = false
+                        pageError = true
+                    }
+                }
+
+                override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                    handler.cancel()
+                    val host = runCatching { Uri.parse(error.url).host }.getOrNull()
+                    val pageHost = runCatching { Uri.parse(view.url).host }.getOrNull()
+                    if (host != null && host == pageHost) {
+                        loading = false
+                        pageError = true
+                    }
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    // Processo da página morreu: sem tratar, a WebView fica branca para sempre.
+                    loading = false
+                    rendererGone = true
+                    pageError = true
+                    return true
                 }
 
                 override fun onReceivedError(
@@ -222,7 +288,32 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                     progress = newProgress
-                    if (newProgress in 1..99) loading = true
+                }
+
+                override fun onCreateWindow(
+                    view: WebView,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message,
+                ): Boolean {
+                    val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                    val child = WebView(context)
+                    child.webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            childView: WebView,
+                            request: WebResourceRequest,
+                        ): Boolean {
+                            val scheme = request.url.scheme?.lowercase()
+                            if (scheme == "http" || scheme == "https") {
+                                view.loadUrl(request.url.toString())
+                            }
+                            childView.post { childView.destroy() }
+                            return true
+                        }
+                    }
+                    transport.webView = child
+                    resultMsg.sendToTarget()
+                    return true
                 }
 
                 override fun onPermissionRequest(request: PermissionRequest) {
@@ -265,8 +356,32 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
             pendingPermission?.deny()
             fileCallback?.onReceiveValue(null)
             webView.stopLoading()
+            webView.removeCallbacks(null)
             webView.destroy()
         }
+    }
+
+    // Nunca tela branca muda: se demorar, mostra aviso com saída (tentar de novo / navegador).
+    LaunchedEffect(loading, pageError, attempts) {
+        if (loading && !pageError) {
+            kotlinx.coroutines.delay(15_000)
+            if (loading && !pageError) slowLoading = true
+        }
+    }
+
+    fun retry(clearCache: Boolean) {
+        attempts++
+        pageError = false
+        slowLoading = false
+        loading = true
+        progress = 0
+        if (rendererGone) {
+            rendererGone = false
+            generation++
+            return
+        }
+        if (clearCache) webView.clearCache(true)
+        webView.loadUrl(MUSE_URL, mapOf("Cache-Control" to "no-cache"))
     }
 
     fun backOrClose() {
@@ -322,7 +437,31 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                         .clip(RoundedCornerShape(Dimens.RadiusCard))
                         .border(1.dp, c.surfaceBorder, RoundedCornerShape(Dimens.RadiusCard)),
                 ) {
-                    AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+                    key(generation) { AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize()) }
+                    if (loading && !pageError) {
+                        Column(
+                            Modifier.align(Alignment.Center).background(c.surface, RoundedCornerShape(Dimens.RadiusCard))
+                                .border(1.dp, c.surfaceBorder, RoundedCornerShape(Dimens.RadiusCard))
+                                .padding(horizontal = 28.dp, vertical = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            BasicText("Abrindo a Muse…", style = JancarType.h1.copy(color = c.fg, fontSize = 22.sp))
+                            Spacer(Modifier.height(6.dp))
+                            BasicText("${progress.coerceIn(0, 100)}%", style = JancarType.body.copy(color = c.muted))
+                            if (slowLoading) {
+                                Spacer(Modifier.height(14.dp))
+                                BasicText(
+                                    "Está demorando. Pode ser a internet do tablet.",
+                                    style = JancarType.body.copy(color = c.muted),
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    BuiltinButton("Tentar de novo", onClick = { retry(clearCache = true) }, accent = true)
+                                    BuiltinButton("Abrir no navegador", onClick = { onOpenInBrowser() })
+                                }
+                            }
+                        }
+                    }
                     if (pageError) {
                         Column(
                             Modifier.fillMaxSize().background(c.surface).padding(28.dp),
@@ -342,11 +481,7 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 BuiltinButton(
                                     "Tentar de novo",
-                                    onClick = {
-                                        pageError = false
-                                        loading = true
-                                        if (webView.url == null) webView.loadUrl(MUSE_URL) else webView.reload()
-                                    },
+                                    onClick = { retry(clearCache = true) },
                                     accent = true,
                                 )
                                 BuiltinButton("Abrir no navegador", onClick = { onOpenInBrowser() })
