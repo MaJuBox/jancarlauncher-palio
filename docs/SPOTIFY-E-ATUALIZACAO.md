@@ -103,3 +103,9 @@ A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.
   (Location `.../releases/tag/vX.Y.Z`, conferido ao vivo retornando v1.18.1) e montar a URL do
   asset pelo padrão `Mya-Car-<versão>.apk`; `UpdateRules.verdict` continua valendo antes de
   instalar. Erros separados na tela: sem internet × já tem a mais nova × erro ao consultar.
+- Mesmo pacote 1.18.2: Muse dentro do app não declara erro enquanto carrega. Relato na 1.18.1:
+  "Tentar de novo" mostrava progresso até 10% e voltava para o painel de erro — a checagem de
+  página vazia aos 4s/8s (e erro HTTP/SSL/rede da página principal na hora) disparava durante o
+  carregamento da SPA. Agora erro da página principal fica pendente, o conteúdo é procurado a cada
+  5 s, página vazia só é declarada após 45 s com progresso 100, o percentual é o progresso real e
+  limpar cache só da segunda tentativa em diante. "Tentar de novo"/"Abrir no navegador" continuam.

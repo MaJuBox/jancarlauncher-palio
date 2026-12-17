@@ -105,6 +105,13 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
     var pageError by remember { mutableStateOf(false) }
     var slowLoading by remember { mutableStateOf(false) }
     var rendererGone by remember { mutableStateOf(false) }
+    // Erro da página principal ainda não definitivo: só vira painel se, depois de terminar de
+    // carregar e esperar bastante, a página continuar vazia (ver onPageFinished).
+    var pendingMainError by remember { mutableStateOf(false) }
+    var contentReady by remember { mutableStateOf(false) }
+    // Token da carga atual: cada onPageStarted/retry invalida as cadeias de checagem anteriores
+    // (sem isto, a cadeia da tentativa velha podia derrubar o painel na tentativa nova, mesma URL).
+    var loadToken by remember { mutableIntStateOf(0) }
     var generation by remember { mutableIntStateOf(0) }
     var attempts by remember { mutableIntStateOf(0) }
 
@@ -214,34 +221,52 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                 }
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    loadToken++
                     loading = true
                     pageError = false
                     slowLoading = false
+                    pendingMainError = false
+                    contentReady = false
                 }
 
                 override fun onPageFinished(view: WebView, url: String?) {
-                    loading = false
-                    slowLoading = false
                     // Grava os cookies na hora: se o processo morrer, o login não se perde.
                     CookieManager.getInstance().flush()
-                    // Página "carregada" mas vazia (SPA que não montou, cache preso, WebView antiga):
-                    // sem esta checagem era exatamente a tela branca muda relatada em 2026-12-17.
-                    fun checkBlank(again: Boolean) {
-                        if (view.url != url || loading) return
+                    // NÃO declara erro aqui: onPageFinished dispara cedo numa SPA (casca carregada,
+                    // progresso ainda baixo) e a checagem antiga de página vazia aos 4s/8s derrubava
+                    // o painel de erro com a página ainda carregando (relato 2026-12-17: progresso
+                    // até 10% e voltava para "Não consegui abrir"). Agora: procura conteúdo de tempos
+                    // em tempos e só declara página vazia depois de espera generosa com o
+                    // carregamento já terminado (progresso 100).
+                    val token = loadToken
+                    fun checkContent(elapsedMs: Long) {
+                        if (token != loadToken || pageError || contentReady) return
                         view.evaluateJavascript(
                             "(document.body ? document.body.innerText.trim().length : 0)",
                         ) { result ->
+                            if (token != loadToken || pageError || contentReady) return@evaluateJavascript
                             val chars = result?.trim('"')?.toIntOrNull() ?: 0
-                            if (chars < 5 && !loading) {
-                                if (again) {
-                                    view.postDelayed({ checkBlank(false) }, 4000)
-                                } else {
+                            when {
+                                // Conteúdo de verdade na tela (não só casca/página de erro curta):
+                                // acabou o carregamento, erro pendente não vale.
+                                chars >= 20 && (!pendingMainError || chars >= 100) -> {
+                                    contentReady = true
+                                    loading = false
+                                    slowLoading = false
+                                    pendingMainError = false
+                                }
+                                // Vazio depois de espera generosa com carregamento terminado: erro.
+                                // Com erro da página principal registrado, espera menos (20 s).
+                                progress >= 100 && elapsedMs >= if (pendingMainError) 20_000 else 45_000 -> {
+                                    loading = false
+                                    slowLoading = false
                                     pageError = true
                                 }
+                                else -> view.postDelayed({ checkContent(elapsedMs + 5_000) }, 5_000)
                             }
                         }
                     }
-                    view.postDelayed({ checkBlank(true) }, 4000)
+                    view.postDelayed({ checkContent(0) }, 2_000)
                 }
 
                 override fun onReceivedHttpError(
@@ -249,9 +274,12 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                     request: WebResourceRequest,
                     errorResponse: WebResourceResponse,
                 ) {
+                    // Só página principal, e ainda não é definitivo: 401/403 de autenticação e
+                    // redirecionamentos acontecem no meio do carregamento de uma SPA. Registra e
+                    // deixa a checagem de conteúdo decidir depois da espera generosa; se a página
+                    // renderizar, o erro é esquecido.
                     if (request.isForMainFrame && errorResponse.statusCode >= 400) {
-                        loading = false
-                        pageError = true
+                        pendingMainError = true
                     }
                 }
 
@@ -260,8 +288,7 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                     val host = runCatching { Uri.parse(error.url).host }.getOrNull()
                     val pageHost = runCatching { Uri.parse(view.url).host }.getOrNull()
                     if (host != null && host == pageHost) {
-                        loading = false
-                        pageError = true
+                        pendingMainError = true
                     }
                 }
 
@@ -278,16 +305,27 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                     request: WebResourceRequest,
                     error: WebResourceError,
                 ) {
-                    // Só erro da página principal vira aviso; imagem/script que falhou não bloqueia a conversa.
+                    // Só erro da página principal conta; imagem/script que falhou não bloqueia a
+                    // conversa. E não é definitivo na hora: durante redirecionamentos a página
+                    // ainda pode renderizar — quem decide é a checagem de conteúdo pós-carregamento.
                     if (request.isForMainFrame) {
-                        loading = false
-                        pageError = true
+                        pendingMainError = true
                     }
                 }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                     progress = newProgress
+                    // Progresso real: a barra/percentual acompanham o carregamento; ao chegar a
+                    // 100, o aviso de carregamento sai (a checagem de conteúdo continua valendo
+                    // para declarar página vazia depois da espera generosa).
+                    if (newProgress >= 100 && !pageError) {
+                        // Só sai o "carregando": se ainda não há conteúdo, o card de demora
+                        // continua (quem limpa slowLoading é conteúdo confirmado ou erro).
+                        loading = false
+                    } else if (newProgress in 1..99 && !pageError) {
+                        loading = true
+                    }
                 }
 
                 override fun onCreateWindow(
@@ -362,17 +400,21 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
     }
 
     // Nunca tela branca muda: se demorar, mostra aviso com saída (tentar de novo / navegador).
-    LaunchedEffect(loading, pageError, attempts) {
-        if (loading && !pageError) {
-            kotlinx.coroutines.delay(15_000)
-            if (loading && !pageError) slowLoading = true
+    // Demora não é erro: o aviso só oferece saída, sem derrubar o painel de erro.
+    LaunchedEffect(loadToken, contentReady, pageError) {
+        if (!contentReady && !pageError) {
+            kotlinx.coroutines.delay(20_000)
+            if (!contentReady && !pageError) slowLoading = true
         }
     }
 
     fun retry(clearCache: Boolean) {
+        loadToken++
         attempts++
         pageError = false
         slowLoading = false
+        pendingMainError = false
+        contentReady = false
         loading = true
         progress = 0
         if (rendererGone) {
@@ -438,7 +480,7 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                         .border(1.dp, c.surfaceBorder, RoundedCornerShape(Dimens.RadiusCard)),
                 ) {
                     key(generation) { AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize()) }
-                    if (loading && !pageError) {
+                    if ((loading || slowLoading) && !contentReady && !pageError) {
                         Column(
                             Modifier.align(Alignment.Center).background(c.surface, RoundedCornerShape(Dimens.RadiusCard))
                                 .border(1.dp, c.surfaceBorder, RoundedCornerShape(Dimens.RadiusCard))
@@ -456,7 +498,7 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                                 )
                                 Spacer(Modifier.height(14.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    BuiltinButton("Tentar de novo", onClick = { retry(clearCache = true) }, accent = true)
+                                    BuiltinButton("Tentar de novo", onClick = { retry(clearCache = attempts >= 1) }, accent = true)
                                     BuiltinButton("Abrir no navegador", onClick = { onOpenInBrowser() })
                                 }
                             }
@@ -481,7 +523,7 @@ fun MuseRoute(onBack: () -> Unit, onOpenInBrowser: () -> Unit) {
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 BuiltinButton(
                                     "Tentar de novo",
-                                    onClick = { retry(clearCache = true) },
+                                    onClick = { retry(clearCache = attempts >= 1) },
                                     accent = true,
                                 )
                                 BuiltinButton("Abrir no navegador", onClick = { onOpenInBrowser() })
