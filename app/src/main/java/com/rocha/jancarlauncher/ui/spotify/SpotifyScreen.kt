@@ -151,14 +151,17 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
         }
     }
 
-    fun command(action: suspend () -> SpotifyResult<Unit>, fallback: () -> Unit) {
+    fun command(action: suspend () -> SpotifyResult<Unit>, fallback: () -> Unit, allowFallback: Boolean = true) {
         scope.launch {
             when (val r = action()) {
                 is SpotifyResult.Ok -> { status = null; delay(600); refreshNow() }
                 is SpotifyResult.Err -> {
                     // Sem aparelho ativo, sem login ou sem Client ID: a sessão de mídia do Android
                     // ainda controla o Spotify que já está tocando (mesmo cartão da Home).
-                    if ((r.error is SpotifyError.NoActiveDevice || r.error is SpotifyError.NotLoggedIn ||
+                    // Mas tocar uma música/playlist ESCOLHIDA nunca cai no fallback: ele só retomaria
+                    // o que já estava tocando, e pareceria que tocou a música errada.
+                    if (allowFallback &&
+                        (r.error is SpotifyError.NoActiveDevice || r.error is SpotifyError.NotLoggedIn ||
                             r.error is SpotifyError.NoClientId) &&
                         nowPlaying.packageName == SpotifyConfig.PACKAGE
                     ) {
@@ -313,7 +316,7 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
                         BuiltinButton("Voltar às playlists", onClick = { openPlaylist = null; tracks = emptyList() })
                         BuiltinButton("Tocar a playlist", accent = true, onClick = {
                             val first = tracks.firstOrNull()
-                            if (first != null) command({ api.play(first, playlist) }, nowPlaying::play)
+                            if (first != null) command({ api.play(first, playlist) }, nowPlaying::play, allowFallback = false)
                         })
                     }
                     if (tracks.size >= 50) BuiltinBody("Mostrando as 50 primeiras músicas desta playlist.")
@@ -324,7 +327,7 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
                             title = track.name,
                             subtitle = track.artists.takeIf { it.isNotBlank() },
                             selected = apiTrack?.uri == track.uri,
-                            onClick = { command({ api.play(track, playlist) }, nowPlaying::play) },
+                            onClick = { command({ api.play(track, playlist) }, nowPlaying::play, allowFallback = false) },
                         )
                     }
                 }
