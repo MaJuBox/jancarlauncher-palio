@@ -1,6 +1,6 @@
 # Spotify no Mya Car, assinatura fixa e "Ver atualização"
 
-Estado em 2026-12-17 (versão 1.18.0, versionCode 34).
+Estado em 2026-12-17 (versão 1.18.2, versionCode 36).
 
 ## Pacote e assinatura (instalar sem desinstalar)
 
@@ -30,12 +30,18 @@ Estado em 2026-12-17 (versão 1.18.0, versionCode 34).
 ## "Ver atualização" (Ajustes)
 
 - Ajustes › **Ver atualização** mostra a versão atual e procura a última release de
-  `MaJuBox/jancarlauncher-palio` (`releases/latest`). Havendo tag mais nova que a versão instalada
-  (ex.: `v1.19.0` > `1.18.0`), baixa o `.apk` da release, confere pacote + assinatura + versão
+  `MaJuBox/jancarlauncher-palio` seguindo o redirecionamento de
+  `https://github.com/MaJuBox/jancarlauncher-palio/releases/latest` e lendo a tag do `Location`
+  (`.../releases/tag/vX.Y.Z`); o APK é montado pelo padrão `Mya-Car-<versão>.apk`.
+  **Não usa a API pública** (`api.github.com`): ela limita por IP (403 "API rate limit exceeded")
+  e a consulta falhava mesmo havendo release nova (foi o que aconteceu na 1.18.0 → 1.18.1).
+  Havendo tag mais nova que a versão instalada, baixa o `.apk`, confere pacote + assinatura + versão
   (`UpdateRules.verdict`: só o mesmo app, mesma chave, versão maior) e abre a instalação do Android.
+  Mensagens separadas: sem internet de verdade (sem rede ativa) × já tem a mais nova × erro ao
+  consultar (tentar de novo).
 - Para publicar uma atualização: subir o código, gerar o APK **assinado com a chave fixa** e criar uma
-  release no GitHub com tag `v<versionName>` e o APK anexado. Sem release publicada, o botão responde
-  que nenhuma atualização foi publicada ainda.
+  release no GitHub com tag `v<versionName>` e o APK `Mya-Car-<versionName>.apk` anexado (um único
+  `.apk`, com esse nome — o atualizador monta a URL por esse padrão).
 - Na primeira vez o Android pode pedir permissão de "instalar apps desconhecidos" para o Mya Car
   (Ajustes do Android › Apps › Mya Car). Na central, uma vez por adb:
   `appops set com.mya.car REQUEST_INSTALL_PACKAGES allow`.
@@ -86,3 +92,14 @@ A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.
   "Abrir no navegador"; erro HTTP/SSL/processo morto e página vazia (checagem de texto 4 s após
   terminar) caem no painel de erro com tentar de novo; janelas do login (window.open) são
   redirecionadas para a mesma WebView (`setSupportMultipleWindows` + `onCreateWindow`).
+
+## 1.18.2 (2026-12-17) — "Ver atualização" sem API do GitHub
+
+- Relato da Mayra: na 1.18.0, "Ver atualização" respondeu "sem internet ou nenhuma atualização
+  publicada ainda" mesmo com a v1.18.1 publicada como Latest. Causa: o atualizador consultava
+  `api.github.com/.../releases/latest`, que respondeu 403 "API rate limit exceeded" (limite por IP)
+  e qualquer erro virava `null` — a mesma mensagem para tudo.
+- Correção: descobrir a última versão pelo redirecionamento de `github.com/.../releases/latest`
+  (Location `.../releases/tag/vX.Y.Z`, conferido ao vivo retornando v1.18.1) e montar a URL do
+  asset pelo padrão `Mya-Car-<versão>.apk`; `UpdateRules.verdict` continua valendo antes de
+  instalar. Erros separados na tela: sem internet × já tem a mais nova × erro ao consultar.

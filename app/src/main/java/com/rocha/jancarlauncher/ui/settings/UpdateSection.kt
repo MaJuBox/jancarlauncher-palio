@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.rocha.jancarlauncher.BuildConfig
 import com.rocha.jancarlauncher.JancarApp
 import com.rocha.jancarlauncher.system.update.Release
+import com.rocha.jancarlauncher.system.update.UpdateCheck
 import com.rocha.jancarlauncher.system.update.UpdateRules
 import com.rocha.jancarlauncher.system.update.Updater
 import com.rocha.jancarlauncher.system.update.Verdict
@@ -66,13 +67,21 @@ fun UpdateSection() {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsButton("Ver atualização", enabled = !busy, onClick = {
                 scope.launch {
-                    busy = true; found = emptyList(); status = "Procurando…"
-                    val r = updater.checkGitHub()
-                    release = r?.takeIf { UpdateRules.isNewer(it.tag, BuildConfig.VERSION_NAME) }
-                    status = when {
-                        r == null -> "Sem internet ou nenhuma atualização publicada ainda."
-                        release == null -> "Você já tem a mais nova (${BuildConfig.VERSION_NAME})."
-                        else -> null
+                    busy = true; found = emptyList(); release = null; status = "Procurando…"
+                    when (val check = updater.checkGitHub()) {
+                        is UpdateCheck.Found -> {
+                            val r = check.release
+                            app.log.add("update", "última publicada ${r.tag}, instalada ${BuildConfig.VERSION_NAME}")
+                            if (UpdateRules.isNewer(r.tag, BuildConfig.VERSION_NAME)) {
+                                release = r; status = null
+                            } else {
+                                status = "Você já tem a mais nova (${BuildConfig.VERSION_NAME})."
+                            }
+                        }
+                        UpdateCheck.NoInternet ->
+                            status = "Sem internet agora. Conecte o tablet no Wi-Fi e toque em Ver atualização de novo."
+                        UpdateCheck.Error ->
+                            status = "Não deu para consultar as atualizações agora. Toque em Ver atualização para tentar de novo."
                     }
                     busy = false
                 }

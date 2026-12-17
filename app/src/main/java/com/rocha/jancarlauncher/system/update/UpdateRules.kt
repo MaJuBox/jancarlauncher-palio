@@ -1,7 +1,5 @@
 package com.rocha.jancarlauncher.system.update
 
-import org.json.JSONObject
-
 /** Última release do GitHub: a tag (ex.: "v1.8.0") e o link do `.apk`. */
 data class Release(val tag: String, val apkUrl: String)
 
@@ -12,16 +10,30 @@ enum class Verdict { Ok, Unreadable, OtherPackage, OtherSignature, NotNewer }
 
 /** Regras puras da atualização sem ADB (GitHub ou pendrive). */
 object UpdateRules {
-    /** Resposta de `releases/latest`; `null` se não der para ler ou não houver `.apk` na release. */
-    fun parseLatest(json: String): Release? = runCatching {
-        val o = JSONObject(json)
-        val tag = o.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
-        val assets = o.optJSONArray("assets") ?: return null
-        (0 until assets.length()).map { assets.getJSONObject(it) }
-            .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
-            ?.optString("browser_download_url")?.takeIf { it.startsWith("https://") }
-            ?.let { Release(tag, it) }
-    }.getOrNull()
+    private val TAG_LOCATION = Regex(
+        """^(?:https://github\.com)?/MaJuBox/jancarlauncher-palio/releases/tag/(v?\d+(?:\.\d+)*)/?$""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Monta a release a partir do `Location` do redirecionamento de
+     * `https://github.com/MaJuBox/jancarlauncher-palio/releases/latest`
+     * (ex.: `.../releases/tag/v1.18.1`). Sem API do GitHub: a API pública limita por IP
+     * (403 "API rate limit exceeded") e a consulta falhava mesmo havendo release nova.
+     * O APK segue o padrão de nome das releases oficiais: `Mya-Car-<versão>.apk`.
+     * `null` se o Location não for a página de uma tag de versão deste repositório.
+     */
+    fun releaseFromLatestLocation(location: String?): Release? {
+        val raw = location?.trim()?.substringBefore('?')?.substringBefore('#') ?: return null
+        val tag = TAG_LOCATION.matchEntire(raw)?.groupValues?.get(1) ?: return null
+        val version = tag.removePrefix("v").removePrefix("V")
+        if (numbers(version) == null) return null
+        val normalizedTag = "v$version"
+        return Release(
+            normalizedTag,
+            "https://github.com/MaJuBox/jancarlauncher-palio/releases/download/$normalizedTag/Mya-Car-$version.apk",
+        )
+    }
 
     /** A tag remota é mais nova que a versão instalada? Tag que não é número = não. */
     fun isNewer(remoteTag: String, installedName: String): Boolean {

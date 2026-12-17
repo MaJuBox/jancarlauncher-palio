@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -11,30 +13,66 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+
+/** Resultado da consulta de atualização, para a tela dizer a verdade (nunca juntar tudo num erro só). */
+sealed interface UpdateCheck {
+    /** Última release publicada encontrada (pode ser igual/mais velha que a instalada). */
+    data class Found(val release: Release) : UpdateCheck
+
+    /** O aparelho está sem rede com internet agora. */
+    data object NoInternet : UpdateCheck
+
+    /** Tinha rede, mas a consulta falhou (GitHub fora do ar, resposta inesperada etc.). */
+    data object Error : UpdateCheck
+}
 
 /**
  * Atualizar o launcher sem ADB (o ADB sem fio da central cai toda hora): baixa a última release do GitHub ou copia
  * um APK do pendrive para `cache/update`, confere pacote/assinatura/versão ([UpdateRules.verdict]) e entrega à tela
  * de instalação do Android. A requisição ao GitHub não leva nenhum dado do dono.
+ *
+ * A última versão é descoberta pelo redirecionamento da página `releases/latest` do github.com,
+ * NÃO pela API pública (api.github.com): ela limita por IP (403 "API rate limit exceeded") e a
+ * consulta falhava muda mesmo havendo release nova publicada.
  */
 class Updater(private val context: Context) {
     private val dir get() = File(context.cacheDir, "update").apply { mkdirs() }
     private val target get() = File(dir, "update.apk")
 
-    suspend fun checkGitHub(): Release? = withContext(Dispatchers.IO) {
-        runCatching {
+    suspend fun checkGitHub(): UpdateCheck = withContext(Dispatchers.IO) {
+        if (!hasInternet()) return@withContext UpdateCheck.NoInternet
+        try {
             val c = open(LATEST_URL)
-            c.setRequestProperty("Accept", "application/vnd.github+json")
             try {
-                if (c.responseCode != 200) null else UpdateRules.parseLatest(c.inputStream.bufferedReader().readText())
+                // releases/latest responde 302 para .../releases/tag/vX.Y.Z (sem seguir: instanceFollowRedirects=false).
+                val release = if (c.responseCode in 300..399) {
+                    UpdateRules.releaseFromLatestLocation(c.getHeaderField("Location"))
+                } else {
+                    null
+                }
+                if (release != null) UpdateCheck.Found(release) else UpdateCheck.Error
             } finally {
                 c.disconnect()
             }
-        }.getOrNull()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            if (hasInternet()) UpdateCheck.Error else UpdateCheck.NoInternet
+        } catch (_: Exception) {
+            UpdateCheck.Error
+        }
     }
+
+    /** Há rede ativa com capacidade de internet? (ACCESS_NETWORK_STATE já está no manifest.) */
+    private fun hasInternet(): Boolean = runCatching {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = cm.activeNetwork ?: return false
+        cm.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }.getOrDefault(false)
 
     /** Baixa o APK (segue o redirecionamento do GitHub para o armazenamento dele). `null` = falhou. */
     suspend fun download(r: Release, onProgress: (Int) -> Unit): File? = withContext(Dispatchers.IO) {
@@ -148,6 +186,6 @@ class Updater(private val context: Context) {
     }
 
     companion object {
-        const val LATEST_URL = "https://api.github.com/repos/MaJuBox/jancarlauncher-palio/releases/latest"
+        const val LATEST_URL = "https://github.com/MaJuBox/jancarlauncher-palio/releases/latest"
     }
 }

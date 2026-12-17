@@ -7,23 +7,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateRulesTest {
-    private val apkUrl = "https://github.com/Rochafelip/JancarLauncher/releases/download/v1.8.0/app-release.apk"
-
-    @Test fun parseLatest_picksApkAsset() {
-        val json = """{"tag_name":"v1.8.0","assets":[
-            {"name":"notes.txt","browser_download_url":"https://x/notes.txt"},
-            {"name":"app-release.apk","browser_download_url":"$apkUrl"}]}"""
-        assertEquals(Release("v1.8.0", apkUrl), UpdateRules.parseLatest(json))
+    @Test fun releaseFromLatestLocation_montaTagEApk() {
+        assertEquals(
+            Release("v1.18.1", "https://github.com/MaJuBox/jancarlauncher-palio/releases/download/v1.18.1/Mya-Car-1.18.1.apk"),
+            UpdateRules.releaseFromLatestLocation("https://github.com/MaJuBox/jancarlauncher-palio/releases/tag/v1.18.1"),
+        )
+        // Location relativo, sem "v" e com barra final também valem.
+        assertEquals(
+            Release("v1.19.0", "https://github.com/MaJuBox/jancarlauncher-palio/releases/download/v1.19.0/Mya-Car-1.19.0.apk"),
+            UpdateRules.releaseFromLatestLocation("/MaJuBox/jancarlauncher-palio/releases/tag/1.19.0/"),
+        )
     }
 
-    @Test fun parseLatest_noApk_isNull() {
-        assertNull(UpdateRules.parseLatest("""{"tag_name":"v1.8.0","assets":[{"name":"a.zip","browser_download_url":"https://x/a.zip"}]}"""))
-    }
-
-    @Test fun parseLatest_garbage_isNull() {
-        assertNull(UpdateRules.parseLatest("{"))
-        assertNull(UpdateRules.parseLatest(""))
-        assertNull(UpdateRules.parseLatest("""{"message":"API rate limit exceeded"}"""))
+    @Test fun releaseFromLatestLocation_invalido_isNull() {
+        assertNull(UpdateRules.releaseFromLatestLocation(null))
+        assertNull(UpdateRules.releaseFromLatestLocation(""))
+        assertNull(UpdateRules.releaseFromLatestLocation("https://github.com/MaJuBox/jancarlauncher-palio/releases"))
+        assertNull(UpdateRules.releaseFromLatestLocation("https://github.com/outro/repo/releases/tag/v1.18.1"))
+        assertNull(UpdateRules.releaseFromLatestLocation("https://github.com/MaJuBox/jancarlauncher-palio/releases/tag/ultima"))
+        assertNull(UpdateRules.releaseFromLatestLocation("https://api.github.com/repos/MaJuBox/jancarlauncher-palio/releases/latest"))
     }
 
     @Test fun isNewer_comparesNumbers() {
