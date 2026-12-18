@@ -118,3 +118,8 @@ A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.
   religa sozinha ao conceder). Botão "Abrir o Spotify"/"Escolher outra no Spotify" para trocar
   de playlist. O código OAuth/Web API continua no projeto, dormente, sem UI pedindo ID; a seção
   do Client ID acima fica só como registro histórico.
+- Ainda na 1.18.2: VÁRIAS playlists salvas (nome + link colado, adicionar/remover, migração da
+  playlist única anterior) e botão especial "Músicas Curtidas" (`spotify:collection:tracks`,
+  reserva `https://open.spotify.com/collection/tracks`, ambos no app do Spotify). Tocar abre o
+  deep link no Spotify; capa/controles pela sessão de mídia no Mya Car; "Abrir o Spotify" para
+  álbuns/artistas e o resto da biblioteca. Sem Client ID na tela.

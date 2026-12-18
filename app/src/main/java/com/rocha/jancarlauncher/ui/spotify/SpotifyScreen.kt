@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.rocha.jancarlauncher.media.NotificationAccess
 import com.rocha.jancarlauncher.media.NowPlayingHandle
+import com.rocha.jancarlauncher.spotify.SavedPlaylist
+import com.rocha.jancarlauncher.spotify.SavedPlaylists
 import com.rocha.jancarlauncher.spotify.SpotifyConfig
 import com.rocha.jancarlauncher.spotify.SpotifyPlaylistLink
 import com.rocha.jancarlauncher.ui.builtin.BuiltinBody
@@ -50,7 +52,8 @@ import kotlinx.coroutines.delay
 
 private val SpotifyGreen = Color(0xFF1DB954)
 private const val PREFS = "spotify_link"
-private const val KEY_PLAYLIST_ID = "playlist_id"
+private const val KEY_PLAYLIST_ID = "playlist_id" // formato antigo: uma playlist só
+private const val KEY_PLAYLISTS = "playlists"
 
 /**
  * Spotify no Mya Car SEM Client ID/cadastro de desenvolvedor (decisão da Mayra, 2026-12-17:
@@ -67,9 +70,27 @@ private const val KEY_PLAYLIST_ID = "playlist_id"
 fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var playlistId by remember { mutableStateOf(prefs.getString(KEY_PLAYLIST_ID, null)) }
+    var playlists by remember {
+        mutableStateOf(
+            if (prefs.contains(KEY_PLAYLISTS)) {
+                SavedPlaylists.decode(prefs.getString(KEY_PLAYLISTS, null))
+            } else {
+                // Migra uma vez a playlist única salva na versão anterior (validando o ID) e
+                // apaga a chave antiga, para a playlist removida não ressuscitar ao reabrir.
+                val migrated = prefs.getString(KEY_PLAYLIST_ID, null)
+                    ?.takeIf { SpotifyPlaylistLink.playlistId(SpotifyPlaylistLink.spotifyUri(it)) == it }
+                    ?.let { listOf(SavedPlaylist("Minha playlist", it)) }
+                    .orEmpty()
+                prefs.edit()
+                    .putString(KEY_PLAYLISTS, SavedPlaylists.encode(migrated))
+                    .remove(KEY_PLAYLIST_ID)
+                    .apply()
+                migrated
+            }
+        )
+    }
+    var nameInput by remember { mutableStateOf("") }
     var linkInput by remember { mutableStateOf("") }
-    var editing by remember { mutableStateOf(playlistId == null) }
     var status by remember { mutableStateOf<String?>(null) }
     var notificationAccess by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
 
@@ -95,23 +116,38 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
         }
     }
 
-    fun playPlaylist() {
-        val id = playlistId ?: return
+    fun playDeepLink(uri: String, webUrl: String, label: String) {
         if (context.packageManager.getLaunchIntentForPackage(SpotifyConfig.PACKAGE) == null) {
             status = "O app do Spotify não está instalado neste tablet."
             return
         }
-        val deepLink = Intent(Intent.ACTION_VIEW, Uri.parse(SpotifyPlaylistLink.spotifyUri(id)))
-            .setPackage(SpotifyConfig.PACKAGE)
-        val opened = openIntent(deepLink, "") || openIntent(
-            Intent(Intent.ACTION_VIEW, Uri.parse(SpotifyPlaylistLink.webUrl(id)))
-                .setPackage(SpotifyConfig.PACKAGE),
-            "Não deu para abrir sua playlist no Spotify.",
+        val opened = openIntent(
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(SpotifyConfig.PACKAGE), "",
+        ) || openIntent(
+            Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)).setPackage(SpotifyConfig.PACKAGE),
+            "Não deu para abrir $label no Spotify.",
         )
         if (opened) {
-            status = "Abri sua playlist no Spotify. Se não começar sozinha, toque no play verde lá " +
+            status = "Abri $label no Spotify. Se não começar sozinha, toque no play verde lá " +
                 "e volte para cá — capa e controles ficam nesta tela."
         }
+    }
+
+    fun playPlaylist(playlist: SavedPlaylist) = playDeepLink(
+        SpotifyPlaylistLink.spotifyUri(playlist.id),
+        SpotifyPlaylistLink.webUrl(playlist.id),
+        "a playlist \"${playlist.name}\"",
+    )
+
+    fun playLikedSongs() = playDeepLink(
+        "spotify:collection:tracks",
+        "https://open.spotify.com/collection/tracks",
+        "suas Músicas Curtidas",
+    )
+
+    fun savePlaylists(list: List<SavedPlaylist>) {
+        playlists = list
+        prefs.edit().putString(KEY_PLAYLISTS, SavedPlaylists.encode(list)).remove(KEY_PLAYLIST_ID).apply()
     }
 
     fun openSpotifyApp() {
@@ -135,7 +171,7 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
                     BuiltinBody(
                         when {
                             session.title == null ->
-                                "Toque em \"Tocar minha playlist\" aqui embaixo, ou abra o Spotify e dê play uma vez."
+                                "Escolha uma playlist aqui embaixo, ou abra o Spotify e dê play uma vez."
                             session.isPlaying -> if (fromSpotify) "Tocando no Spotify" else "Tocando"
                             else -> "Pausado"
                         }
@@ -178,39 +214,46 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
         status?.let { BuiltinCard { BuiltinBody(it, strong = true) } }
 
         BuiltinCard {
-            BuiltinCaption("MINHA PLAYLIST")
-            if (!editing && playlistId != null) {
-                BuiltinBody("Sua playlist já está guardada aqui. É só tocar:")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BuiltinButton("Tocar minha playlist", accent = true, onClick = ::playPlaylist)
-                    BuiltinButton("Trocar o link", onClick = {
-                        linkInput = SpotifyPlaylistLink.webUrl(playlistId!!)
-                        editing = true
+            BuiltinCaption("MINHAS PLAYLISTS")
+            BuiltinBody("Cole o link de cada playlist uma vez, com o nome dela. Depois é só tocar aqui, sem cadastro nenhum.")
+            BuiltinButton("♥ Músicas Curtidas", accent = true, onClick = ::playLikedSongs)
+            playlists.forEach { playlist ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(Modifier.weight(1f)) { BuiltinBody(playlist.name, strong = true) }
+                    BuiltinButton("Tocar", accent = true, onClick = { playPlaylist(playlist) })
+                    BuiltinButton("Remover", onClick = {
+                        savePlaylists(SavedPlaylists.remove(playlists, playlist.id))
+                        status = "Playlist \"${playlist.name}\" removida daqui."
                     })
-                    BuiltinButton("Escolher outra no Spotify", onClick = ::openSpotifyApp)
                 }
-            } else {
-                BuiltinBody("Cole o link da sua playlist uma vez. Depois é só tocar aqui, sem cadastro nenhum.")
-                BuiltinBody("Como pegar o link: no app do Spotify, abra sua playlist, toque nos três pontinhos, depois em Compartilhar e em Copiar link. Volte aqui e cole:")
-                BuiltinTextField(linkInput, { linkInput = it }, "Cole o link da playlist aqui")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BuiltinButton("Salvar e tocar", accent = true, enabled = linkInput.isNotBlank(), onClick = {
+            }
+            BuiltinBody("Adicionar outra playlist (ex.: Deus, Forró): no app do Spotify, abra a playlist, toque nos três pontinhos, Compartilhar, Copiar link. Volte aqui, escreva o nome e cole o link:")
+            BuiltinTextField(nameInput, { nameInput = it }, "Nome da playlist (ex.: Deus)")
+            BuiltinTextField(linkInput, { linkInput = it }, "Cole o link da playlist aqui")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BuiltinButton(
+                    "Adicionar e tocar",
+                    accent = true,
+                    enabled = nameInput.isNotBlank() && linkInput.isNotBlank(),
+                    onClick = {
                         val id = SpotifyPlaylistLink.playlistId(linkInput)
                         if (id == null) {
                             status = "Esse link não parece ser de uma playlist do Spotify. " +
                                 "Confira se copiou o link da playlist (começa com open.spotify.com/playlist/)."
                         } else {
-                            playlistId = id
-                            prefs.edit().putString(KEY_PLAYLIST_ID, id).apply()
-                            editing = false
+                            val playlist = SavedPlaylist(nameInput.trim(), id)
+                            savePlaylists(SavedPlaylists.upsert(playlists, playlist))
+                            nameInput = ""
+                            linkInput = ""
                             status = null
-                            playPlaylist()
+                            playPlaylist(playlist)
                         }
-                    })
-                    if (playlistId != null) {
-                        BuiltinButton("Cancelar", onClick = { editing = false })
-                    }
-                }
+                    },
+                )
+                BuiltinButton("Escolher outra no Spotify", onClick = ::openSpotifyApp)
             }
         }
         Spacer(Modifier.height(4.dp))

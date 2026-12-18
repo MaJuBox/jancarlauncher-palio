@@ -31,3 +31,32 @@ object SpotifyPlaylistLink {
     /** Link web da playlist (reserva, se o app não aceitar a URI). */
     fun webUrl(playlistId: String): String = "https://open.spotify.com/playlist/$playlistId"
 }
+
+/** Uma playlist salva pela dona: nome que ela deu + ID do link colado. */
+data class SavedPlaylist(val name: String, val id: String)
+
+/** Lista de playlists salvas, guardada como texto simples (nome TAB id por linha). */
+object SavedPlaylists {
+    fun encode(playlists: List<SavedPlaylist>): String =
+        playlists.joinToString("\n") { "${it.name.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')}\t${it.id}" }
+
+    fun decode(text: String?): List<SavedPlaylist> =
+        text.orEmpty().lines().mapNotNull { line ->
+            val parts = line.split('\t')
+            if (parts.size != 2) return@mapNotNull null
+            val name = parts[0].trim()
+            val id = parts[1].trim()
+            if (name.isEmpty() || SpotifyPlaylistLink.playlistId(SpotifyPlaylistLink.spotifyUri(id)) != id) {
+                null
+            } else {
+                SavedPlaylist(name, id)
+            }
+        }
+
+    /** Adiciona ou atualiza pelo nome (sem duplicar a mesma playlist). */
+    fun upsert(playlists: List<SavedPlaylist>, playlist: SavedPlaylist): List<SavedPlaylist> =
+        playlists.filterNot { it.id == playlist.id || it.name.equals(playlist.name, ignoreCase = true) } + playlist
+
+    fun remove(playlists: List<SavedPlaylist>, id: String): List<SavedPlaylist> =
+        playlists.filterNot { it.id == id }
+}
