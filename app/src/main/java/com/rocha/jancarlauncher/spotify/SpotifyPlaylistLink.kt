@@ -60,3 +60,18 @@ object SavedPlaylists {
     fun remove(playlists: List<SavedPlaylist>, id: String): List<SavedPlaylist> =
         playlists.filterNot { it.id == id }
 }
+
+/**
+ * Playlists da Mayra já prontas como botões padrão (links que ela mandou e foram conferidos no
+ * Spotify web em 2026-12-17): ela não precisa colar nada. Semeadas uma vez; remover não ressuscita.
+ */
+val DEFAULT_PLAYLISTS = listOf(
+    SavedPlaylist("Deus", "59UtWE3rlFa6751s5OhFFB"),
+    SavedPlaylist("Forró", "2UECCrMiAa8aawfyZYUCop"),
+    SavedPlaylist("Nossa playlist n.º 3", "5pn8inYWu9quk7GRm0LDJE"),
+    SavedPlaylist("Madrugada R&B 🌙✨ R&B 2026", "6eo0lu55QqsNcE4yCjOoh5"),
+    SavedPlaylist("🪼🪼", "7EVg8PVdbxodLJLHiA58z5"),
+    SavedPlaylist("Malhar", "5slzqvDOdH76iFN7lAtdsW"),
+    SavedPlaylist("TREINÃO DAS GATAS! ❤️‍🔥🍑", "0FOLznp5N1a6LZnUJlLj3m"),
+    SavedPlaylist("Playlist Delacruz", "4lDnkDdPNGUcjD1ygKta05"),
+)

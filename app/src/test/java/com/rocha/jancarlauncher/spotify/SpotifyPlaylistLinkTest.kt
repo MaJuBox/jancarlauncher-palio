@@ -47,6 +47,15 @@ class SpotifyPlaylistLinkTest {
         assertEquals(1, lista.size)
     }
 
+    @Test fun playlistsPadrao_validasESemDuplicar() {
+        assertEquals(8, DEFAULT_PLAYLISTS.size)
+        assertEquals(8, DEFAULT_PLAYLISTS.map { it.id }.distinct().size)
+        DEFAULT_PLAYLISTS.forEach {
+            assertEquals(it.id, SpotifyPlaylistLink.playlistId(SpotifyPlaylistLink.webUrl(it.id)))
+        }
+        assertEquals(DEFAULT_PLAYLISTS, SavedPlaylists.decode(SavedPlaylists.encode(DEFAULT_PLAYLISTS)))
+    }
+
     @Test fun montaUriEUrl() {
         assertEquals("spotify:playlist:$id", SpotifyPlaylistLink.spotifyUri(id))
         assertEquals("https://open.spotify.com/playlist/$id", SpotifyPlaylistLink.webUrl(id))

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.rocha.jancarlauncher.media.NotificationAccess
 import com.rocha.jancarlauncher.media.NowPlayingHandle
 import com.rocha.jancarlauncher.spotify.SavedPlaylist
+import com.rocha.jancarlauncher.spotify.DEFAULT_PLAYLISTS
 import com.rocha.jancarlauncher.spotify.SavedPlaylists
 import com.rocha.jancarlauncher.spotify.SpotifyConfig
 import com.rocha.jancarlauncher.spotify.SpotifyPlaylistLink
@@ -54,6 +55,7 @@ private val SpotifyGreen = Color(0xFF1DB954)
 private const val PREFS = "spotify_link"
 private const val KEY_PLAYLIST_ID = "playlist_id" // formato antigo: uma playlist só
 private const val KEY_PLAYLISTS = "playlists"
+private const val KEY_DEFAULTS_SEEDED = "defaults_seeded"
 
 /**
  * Spotify no Mya Car SEM Client ID/cadastro de desenvolvedor (decisão da Mayra, 2026-12-17:
@@ -72,20 +74,31 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var playlists by remember {
         mutableStateOf(
-            if (prefs.contains(KEY_PLAYLISTS)) {
-                SavedPlaylists.decode(prefs.getString(KEY_PLAYLISTS, null))
-            } else {
-                // Migra uma vez a playlist única salva na versão anterior (validando o ID) e
-                // apaga a chave antiga, para a playlist removida não ressuscitar ao reabrir.
-                val migrated = prefs.getString(KEY_PLAYLIST_ID, null)
-                    ?.takeIf { SpotifyPlaylistLink.playlistId(SpotifyPlaylistLink.spotifyUri(it)) == it }
-                    ?.let { listOf(SavedPlaylist("Minha playlist", it)) }
-                    .orEmpty()
-                prefs.edit()
-                    .putString(KEY_PLAYLISTS, SavedPlaylists.encode(migrated))
-                    .remove(KEY_PLAYLIST_ID)
-                    .apply()
-                migrated
+            run {
+                val saved = if (prefs.contains(KEY_PLAYLISTS)) {
+                    SavedPlaylists.decode(prefs.getString(KEY_PLAYLISTS, null))
+                } else {
+                    // Migra uma vez a playlist única salva na versão anterior (validando o ID).
+                    prefs.getString(KEY_PLAYLIST_ID, null)
+                        ?.takeIf { SpotifyPlaylistLink.playlistId(SpotifyPlaylistLink.spotifyUri(it)) == it }
+                        ?.let { listOf(SavedPlaylist("Minha playlist", it)) }
+                        .orEmpty()
+                }
+                if (prefs.getBoolean(KEY_DEFAULTS_SEEDED, false)) {
+                    saved
+                } else {
+                    // Semeia uma vez as playlists da Mayra já prontas (ela não cola nada);
+                    // depois disso, remover qualquer uma é definitivo.
+                    val seeded = DEFAULT_PLAYLISTS.fold(saved) { acc, playlist ->
+                        if (acc.any { it.id == playlist.id }) acc else acc + playlist
+                    }
+                    prefs.edit()
+                        .putString(KEY_PLAYLISTS, SavedPlaylists.encode(seeded))
+                        .putBoolean(KEY_DEFAULTS_SEEDED, true)
+                        .remove(KEY_PLAYLIST_ID)
+                        .apply()
+                    seeded
+                }
             }
         )
     }
@@ -215,7 +228,7 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
 
         BuiltinCard {
             BuiltinCaption("MINHAS PLAYLISTS")
-            BuiltinBody("Cole o link de cada playlist uma vez, com o nome dela. Depois é só tocar aqui, sem cadastro nenhum.")
+            BuiltinBody("Suas playlists já estão aqui. É só tocar — sem cadastro nenhum. Se quiser outra, cole o link dela aqui embaixo.")
             BuiltinButton("♥ Músicas Curtidas", accent = true, onClick = ::playLikedSongs)
             playlists.forEach { playlist ->
                 Row(

@@ -123,3 +123,6 @@ A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.
   reserva `https://open.spotify.com/collection/tracks`, ambos no app do Spotify). Tocar abre o
   deep link no Spotify; capa/controles pela sessão de mídia no Mya Car; "Abrir o Spotify" para
   álbuns/artistas e o resto da biblioteca. Sem Client ID na tela.
+- Playlists da Mayra já prontas como botões padrão na 1.18.2 (links conferidos por ela no
+  Spotify web): Músicas Curtidas, Deus, Forró, Nossa playlist n.º 3, Madrugada R&B, 🪼🪼,
+  Malhar, TREINÃO DAS GATAS! e Playlist Delacruz — semeadas uma vez, remover é definitivo, adicionar outras continua.
