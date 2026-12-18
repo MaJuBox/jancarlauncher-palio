@@ -7,6 +7,9 @@ import android.media.session.PlaybackState
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,9 +78,19 @@ fun rememberNowPlaying(): NowPlayingHandle {
     val state = remember { mutableStateOf(NowPlayingState.EMPTY) }
     val currentController = remember { arrayOfNulls<MediaController?>(1) }
     val scope = rememberCoroutineScope()
+    // Acesso a notificações pode ser concedido com o app aberto (tela do Spotify orienta):
+    // percebe sozinho e religa a observação sem precisar fechar o app.
+    var accessGranted by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
+    LaunchedEffect(context) {
+        while (true) {
+            accessGranted = NotificationAccess.isGranted(context)
+            kotlinx.coroutines.delay(2_000)
+        }
+    }
 
-    DisposableEffect(context) {
+    DisposableEffect(context, accessGranted) {
         if (!NotificationAccess.isGranted(context)) {
+            currentController[0] = null
             state.value = NowPlayingState.EMPTY
             return@DisposableEffect onDispose {}
         }
@@ -123,6 +136,7 @@ fun rememberNowPlaying(): NowPlayingHandle {
 
         onDispose {
             registeredController?.let { runCatching { it.unregisterCallback(callback) } }
+            currentController[0] = null
             job.cancel()
         }
     }

@@ -46,7 +46,7 @@ Estado em 2026-12-17 (versão 1.18.2, versionCode 36).
   (Ajustes do Android › Apps › Mya Car). Na central, uma vez por adb:
   `appops set com.mya.car REQUEST_INSTALL_PACKAGES allow`.
 
-## Spotify dentro do Mya Car
+## Spotify dentro do Mya Car (fluxo antigo com Client ID — HISTÓRICO, substituído na 1.18.2 pelo fluxo sem ID; ver nota no fim)
 
 - Tela **Spotify** na gaveta; o atalho de música apontando para o Spotify também abre essa tela
   (em vez de jogar o app do Spotify na frente).
@@ -109,3 +109,12 @@ A tela mostra até 50 playlists e as 50 primeiras músicas de cada uma.
   carregamento da SPA. Agora erro da página principal fica pendente, o conteúdo é procurado a cada
   5 s, página vazia só é declarada após 45 s com progresso 100, o percentual é o progresso real e
   limpar cache só da segunda tentativa em diante. "Tentar de novo"/"Abrir no navegador" continuam.
+- Mesmo pacote 1.18.2: Spotify SEM Client ID (decisão da Mayra: "quero sem esse sistema de id
+  do spotify"). A tela não pede mais cadastro de desenvolvedor: ela cola uma vez o link da
+  playlist (open.spotify.com/playlist/... ou spotify:playlist:...), guardado no app; "Tocar
+  minha playlist" abre o link no app do Spotify (deep link) e a música toca em segundo plano;
+  capa/nome/artista e play/pause/próxima/anterior ficam no Mya Car pela sessão de mídia do
+  Android (com orientação/botão para liberar o acesso a notificações se faltar, e a observação
+  religa sozinha ao conceder). Botão "Abrir o Spotify"/"Escolher outra no Spotify" para trocar
+  de playlist. O código OAuth/Web API continua no projeto, dormente, sem UI pedindo ID; a seção
+  do Client ID acima fica só como registro histórico.

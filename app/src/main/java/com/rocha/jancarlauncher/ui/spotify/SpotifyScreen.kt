@@ -1,9 +1,10 @@
 package com.rocha.jancarlauncher.ui.spotify
 
+import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -25,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,299 +36,179 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.rocha.jancarlauncher.media.NotificationAccess
 import com.rocha.jancarlauncher.media.NowPlayingHandle
-import com.rocha.jancarlauncher.spotify.SpotifyApi
-import com.rocha.jancarlauncher.spotify.SpotifyAuth
-import com.rocha.jancarlauncher.spotify.SpotifyCallbackBus
 import com.rocha.jancarlauncher.spotify.SpotifyConfig
-import com.rocha.jancarlauncher.spotify.SpotifyError
-import com.rocha.jancarlauncher.spotify.SpotifyNowPlaying
-import com.rocha.jancarlauncher.spotify.SpotifyPlaylist
-import com.rocha.jancarlauncher.spotify.SpotifyResult
-import com.rocha.jancarlauncher.spotify.SpotifyTrack
+import com.rocha.jancarlauncher.spotify.SpotifyPlaylistLink
 import com.rocha.jancarlauncher.ui.builtin.BuiltinBody
 import com.rocha.jancarlauncher.ui.builtin.BuiltinButton
 import com.rocha.jancarlauncher.ui.builtin.BuiltinCaption
 import com.rocha.jancarlauncher.ui.builtin.BuiltinCard
-import com.rocha.jancarlauncher.ui.builtin.BuiltinRow
 import com.rocha.jancarlauncher.ui.builtin.BuiltinScreen
 import com.rocha.jancarlauncher.ui.builtin.BuiltinTextField
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 
 private val SpotifyGreen = Color(0xFF1DB954)
+private const val PREFS = "spotify_link"
+private const val KEY_PLAYLIST_ID = "playlist_id"
 
 /**
- * Spotify dentro do Mya Car: playlists da usuária, escolher a música sem sair do app, capa grande do que está
- * tocando e play/pause/próxima/anterior. Quem toca é o app do Spotify em segundo plano (regra do Spotify);
- * os comandos vão pela Web API oficial (Premium) e, como reserva, pela sessão de mídia do Android
- * ([nowPlaying], o mesmo cartão da Home). Vídeo/Canvas o Spotify não libera para outros apps: capa grande
- * com fundo animado aqui e botão para abrir no Spotify.
+ * Spotify no Mya Car SEM Client ID/cadastro de desenvolvedor (decisão da Mayra, 2026-12-17:
+ * "quero sem esse sistema de id do spotify").
+ *
+ * Fluxo: ela cola uma vez o link da playlist dela (compartilhar no app do Spotify → copiar link);
+ * o botão tocar abre esse link no app do Spotify e a música toca em segundo plano. Aqui dentro
+ * ficam capa/nome/artista do que está tocando e play/pause/próxima/anterior pela sessão de mídia
+ * do Android ([nowPlaying], o mesmo cartão da Home). Para escolher outra playlist, botão de abrir
+ * o Spotify. O código OAuth/Web API continua no projeto, dormente, sem tela pedindo ID.
+ * Vídeo/Canvas o Spotify não libera para outros apps: capa grande aqui, vídeo no app dele.
  */
 @Composable
 fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val auth = remember { SpotifyAuth(context) }
-    val api = remember { SpotifyApi(auth) }
-
-    var clientIdInput by remember { mutableStateOf(auth.clientId) }
-    var loggedIn by remember { mutableStateOf(auth.isLoggedIn) }
+    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    var playlistId by remember { mutableStateOf(prefs.getString(KEY_PLAYLIST_ID, null)) }
+    var linkInput by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(playlistId == null) }
     var status by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var playlists by remember { mutableStateOf<List<SpotifyPlaylist>>(emptyList()) }
-    var openPlaylist by remember { mutableStateOf<SpotifyPlaylist?>(null) }
-    var tracks by remember { mutableStateOf<List<SpotifyTrack>>(emptyList()) }
-    var now by remember { mutableStateOf<SpotifyNowPlaying?>(null) }
+    var notificationAccess by remember { mutableStateOf(NotificationAccess.isGranted(context)) }
 
-    fun showError(e: SpotifyError) {
-        status = e.message
-        if (e is SpotifyError.NotLoggedIn) loggedIn = false
-    }
-
-    fun loadPlaylists() {
-        scope.launch {
-            busy = true
-            when (val r = api.playlists()) {
-                is SpotifyResult.Ok -> { playlists = r.value; status = null }
-                is SpotifyResult.Err -> showError(r.error)
-            }
-            busy = false
-        }
-    }
-
-    fun refreshNow() {
-        if (!loggedIn) return
-        scope.launch {
-            when (val r = api.nowPlaying()) {
-                is SpotifyResult.Ok -> now = r.value
-                is SpotifyResult.Err -> Unit // silêncio: o cartão da Home/sessão de mídia cobre a reserva
-            }
-        }
-    }
-
-    fun handleCallback(uri: String) {
-        val code = auth.codeFromCallback(uri)
-        if (code == null) {
-            status = "O login não foi confirmado. Toque em \"Entrar no Spotify\" e tente de novo."
-            return
-        }
-        scope.launch {
-            busy = true
-            status = "Confirmando o login…"
-            when (val r = api.exchangeCode(code)) {
-                is SpotifyResult.Ok -> {
-                    loggedIn = true
-                    status = null
-                    loadPlaylists()
-                    refreshNow()
-                }
-                is SpotifyResult.Err -> showError(r.error)
-            }
-            busy = false
-        }
-    }
-
-    // Volta do login no navegador (inclusive se o processo morreu no meio).
+    // Se ela conceder o acesso nas configurações e voltar, a tela percebe sozinha.
     LaunchedEffect(Unit) {
-        SpotifyCallbackBus.consumePending()?.let(::handleCallback)
-        SpotifyCallbackBus.events.collect { uri ->
-            SpotifyCallbackBus.consumePending()
-            handleCallback(uri)
-        }
-    }
-    LaunchedEffect(loggedIn) {
-        if (loggedIn) {
-            if (playlists.isEmpty()) loadPlaylists()
-            while (true) {
-                refreshNow()
-                delay(5_000)
-            }
+        while (true) {
+            notificationAccess = NotificationAccess.isGranted(context)
+            delay(2_000)
         }
     }
 
-    fun command(action: suspend () -> SpotifyResult<Unit>, fallback: () -> Unit, allowFallback: Boolean = true) {
-        scope.launch {
-            when (val r = action()) {
-                is SpotifyResult.Ok -> { status = null; delay(600); refreshNow() }
-                is SpotifyResult.Err -> {
-                    // Sem aparelho ativo, sem login ou sem Client ID: a sessão de mídia do Android
-                    // ainda controla o Spotify que já está tocando (mesmo cartão da Home).
-                    // Mas tocar uma música/playlist ESCOLHIDA nunca cai no fallback: ele só retomaria
-                    // o que já estava tocando, e pareceria que tocou a música errada.
-                    if (allowFallback &&
-                        (r.error is SpotifyError.NoActiveDevice || r.error is SpotifyError.NotLoggedIn ||
-                            r.error is SpotifyError.NoClientId) &&
-                        nowPlaying.packageName == SpotifyConfig.PACKAGE
-                    ) {
-                        fallback()
-                        status = null
-                    } else {
-                        showError(r.error)
-                    }
-                }
-            }
-        }
-    }
-
-    fun openSpotifyApp(trackUri: String?) {
-        val intent = if (trackUri != null) {
-            Intent(Intent.ACTION_VIEW, Uri.parse(trackUri)).setPackage(SpotifyConfig.PACKAGE)
-        } else {
-            context.packageManager.getLaunchIntentForPackage(SpotifyConfig.PACKAGE)
-        }
+    fun openIntent(intent: Intent?, failure: String): Boolean {
         if (intent == null) {
             status = "O app do Spotify não está instalado neste tablet."
-        } else {
-            runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                .onFailure { status = "Não deu para abrir o Spotify." }
+            return false
         }
+        return runCatching {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        }.getOrElse {
+            status = failure
+            false
+        }
+    }
+
+    fun playPlaylist() {
+        val id = playlistId ?: return
+        if (context.packageManager.getLaunchIntentForPackage(SpotifyConfig.PACKAGE) == null) {
+            status = "O app do Spotify não está instalado neste tablet."
+            return
+        }
+        val deepLink = Intent(Intent.ACTION_VIEW, Uri.parse(SpotifyPlaylistLink.spotifyUri(id)))
+            .setPackage(SpotifyConfig.PACKAGE)
+        val opened = openIntent(deepLink, "") || openIntent(
+            Intent(Intent.ACTION_VIEW, Uri.parse(SpotifyPlaylistLink.webUrl(id)))
+                .setPackage(SpotifyConfig.PACKAGE),
+            "Não deu para abrir sua playlist no Spotify.",
+        )
+        if (opened) {
+            status = "Abri sua playlist no Spotify. Se não começar sozinha, toque no play verde lá " +
+                "e volte para cá — capa e controles ficam nesta tela."
+        }
+    }
+
+    fun openSpotifyApp() {
+        openIntent(
+            context.packageManager.getLaunchIntentForPackage(SpotifyConfig.PACKAGE),
+            "Não deu para abrir o Spotify.",
+        )
     }
 
     BuiltinScreen("SPOTIFY", onBack) {
-        // Tocando agora: capa grande + controles (vale mesmo antes do login, pela sessão de mídia).
         val session = nowPlaying.state.value
-        val apiTrack = now?.track
-        val title = apiTrack?.name ?: session.title
-        val artist = apiTrack?.artists?.takeIf { it.isNotBlank() } ?: session.artist
-        val isPlaying = now?.isPlaying ?: session.isPlaying
+        val fromSpotify = nowPlaying.packageName == SpotifyConfig.PACKAGE
         BuiltinCard {
             BuiltinCaption("TOCANDO AGORA")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CoverArt(imageUrl = apiTrack?.imageUrl, fallbackPng = session.art, playing = isPlaying)
+                CoverArt(artPng = session.art, playing = session.isPlaying)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BuiltinBody(title ?: "Nada tocando", strong = true)
-                    if (!artist.isNullOrBlank()) BuiltinBody(artist)
+                    BuiltinBody(session.title ?: "Nada tocando", strong = true)
+                    if (!session.artist.isNullOrBlank()) BuiltinBody(session.artist)
                     BuiltinBody(
                         when {
-                            title == null -> "Escolha uma playlist abaixo ou abra o Spotify e dê play uma vez."
-                            isPlaying -> "Tocando"
+                            session.title == null ->
+                                "Toque em \"Tocar minha playlist\" aqui embaixo, ou abra o Spotify e dê play uma vez."
+                            session.isPlaying -> if (fromSpotify) "Tocando no Spotify" else "Tocando"
                             else -> "Pausado"
                         }
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BuiltinButton("Anterior", onClick = { command({ api.previous() }, nowPlaying::previous) })
+                BuiltinButton("Anterior", onClick = nowPlaying::previous)
                 BuiltinButton(
-                    if (isPlaying) "Pausar" else "Tocar",
+                    if (session.isPlaying) "Pausar" else "Tocar",
                     accent = true,
-                    onClick = {
-                        if (isPlaying) command({ api.pause() }, nowPlaying::pause)
-                        else command({ api.resume() }, nowPlaying::play)
-                    },
+                    onClick = { if (session.isPlaying) nowPlaying.pause() else nowPlaying.play() },
                 )
-                BuiltinButton("Próxima", onClick = { command({ api.next() }, nowPlaying::next) })
-                BuiltinButton("Abrir o Spotify", onClick = { openSpotifyApp(apiTrack?.uri) })
+                BuiltinButton("Próxima", onClick = nowPlaying::next)
+                BuiltinButton("Abrir o Spotify", onClick = ::openSpotifyApp)
             }
             BuiltinBody("O vídeo da música o Spotify só mostra no app dele — aqui fica a capa grande. Toque em \"Abrir o Spotify\" para ver o vídeo lá.")
         }
 
+        if (!notificationAccess) {
+            BuiltinCard {
+                BuiltinCaption("FALTA UMA PERMISSÃO")
+                BuiltinBody(
+                    "Para o Mya Car mostrar a música que está tocando e controlar play, pausa, próxima " +
+                        "e anterior, o Android pede o acesso a notificações (é ele que libera ver o " +
+                        "que o Spotify está tocando). É uma vez só:"
+                )
+                BuiltinBody("Toque no botão abaixo, ache o Mya Car na lista e ligue o acesso. Depois volte para cá.")
+                BuiltinButton("Liberar acesso a notificações", accent = true, onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }.onFailure { status = "Não deu para abrir as configurações do Android." }
+                })
+            }
+        }
+
         status?.let { BuiltinCard { BuiltinBody(it, strong = true) } }
 
-        when {
-            auth.clientId.isEmpty() -> BuiltinCard {
-                BuiltinCaption("FALTA UM PASSO PARA LIGAR")
-                BuiltinBody(
-                    "Para o Mya Car mostrar suas playlists, o Spotify pede um código gratuito (Client ID) " +
-                        "criado na sua conta. É uma vez só:"
-                )
-                BuiltinBody("1. No celular ou PC, abra developer.spotify.com/dashboard e entre com seu Spotify.")
-                BuiltinBody("2. Toque em \"Create app\", nome \"Mya Car\", e em Redirect URI cole: ${SpotifyConfig.REDIRECT_URI}")
-                BuiltinBody("3. Salve, abra o app criado e copie o Client ID.")
-                BuiltinBody("4. Cole o Client ID aqui embaixo e toque em Salvar. Depois é só entrar com seu Spotify.")
-                BuiltinTextField(clientIdInput, { clientIdInput = it }, "Cole o Client ID aqui")
-                BuiltinButton("Salvar o Client ID", accent = true, enabled = clientIdInput.isNotBlank(), onClick = {
-                    auth.saveClientId(clientIdInput)
-                    status = "Código salvo. Agora toque em \"Entrar no Spotify\"."
-                })
-            }
-            !loggedIn -> BuiltinCard {
-                BuiltinCaption("SUAS PLAYLISTS")
-                BuiltinBody("Entre com seu Spotify Premium para ver suas playlists aqui dentro, sem sair do Mya Car. A senha é digitada só na página oficial do Spotify.")
-                BuiltinButton("Entrar no Spotify", accent = true, enabled = !busy, onClick = {
-                    val url = auth.beginLogin()
-                    if (url == null) {
-                        status = SpotifyError.NoClientId().message
-                    } else {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }.onFailure { status = "Não deu para abrir o navegador para o login." }
-                    }
-                })
-            }
-            openPlaylist == null -> BuiltinCard {
-                BuiltinCaption("SUAS PLAYLISTS (${playlists.size})")
-                if (busy && playlists.isEmpty()) BuiltinBody("Carregando suas playlists…")
-                if (!busy && playlists.isEmpty()) {
-                    BuiltinBody("Nenhuma playlist encontrada na sua conta.")
-                    BuiltinButton("Tentar de novo", onClick = ::loadPlaylists)
-                }
-                playlists.forEach { playlist ->
-                    BuiltinRow(
-                        title = playlist.name,
-                        subtitle = "${playlist.trackCount} músicas",
-                        onClick = {
-                            openPlaylist = playlist
-                            tracks = emptyList()
-                            scope.launch {
-                                busy = true
-                                when (val r = api.playlistTracks(playlist.id)) {
-                                    is SpotifyResult.Ok -> { tracks = r.value; status = null }
-                                    is SpotifyResult.Err -> showError(r.error)
-                                }
-                                busy = false
-                            }
-                        },
-                    )
-                }
+        BuiltinCard {
+            BuiltinCaption("MINHA PLAYLIST")
+            if (!editing && playlistId != null) {
+                BuiltinBody("Sua playlist já está guardada aqui. É só tocar:")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BuiltinButton("Atualizar playlists", enabled = !busy, onClick = ::loadPlaylists)
-                    BuiltinButton("Trocar o Client ID", onClick = {
-                        auth.logout()
-                        auth.saveClientId("")
-                        clientIdInput = ""
-                        loggedIn = false
-                        playlists = emptyList()
-                        status = "Cole o Client ID novo abaixo."
+                    BuiltinButton("Tocar minha playlist", accent = true, onClick = ::playPlaylist)
+                    BuiltinButton("Trocar o link", onClick = {
+                        linkInput = SpotifyPlaylistLink.webUrl(playlistId!!)
+                        editing = true
                     })
-                    BuiltinButton("Sair do Spotify", onClick = {
-                        auth.logout()
-                        loggedIn = false
-                        playlists = emptyList()
-                        now = null
-                        status = "Você saiu do Spotify neste tablet."
-                    })
+                    BuiltinButton("Escolher outra no Spotify", onClick = ::openSpotifyApp)
                 }
-            }
-            else -> {
-                val playlist = openPlaylist!!
-                BuiltinCard {
-                    BuiltinCaption(playlist.name.uppercase())
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BuiltinButton("Voltar às playlists", onClick = { openPlaylist = null; tracks = emptyList() })
-                        BuiltinButton("Tocar a playlist", accent = true, onClick = {
-                            val first = tracks.firstOrNull()
-                            if (first != null) command({ api.play(first, playlist) }, nowPlaying::play, allowFallback = false)
-                        })
-                    }
-                    if (tracks.size >= 50) BuiltinBody("Mostrando as 50 primeiras músicas desta playlist.")
-                    if (busy && tracks.isEmpty()) BuiltinBody("Carregando as músicas…")
-                    if (!busy && tracks.isEmpty()) BuiltinBody("Nenhuma música nesta playlist.")
-                    tracks.forEach { track ->
-                        BuiltinRow(
-                            title = track.name,
-                            subtitle = track.artists.takeIf { it.isNotBlank() },
-                            selected = apiTrack?.uri == track.uri,
-                            onClick = { command({ api.play(track, playlist) }, nowPlaying::play, allowFallback = false) },
-                        )
+            } else {
+                BuiltinBody("Cole o link da sua playlist uma vez. Depois é só tocar aqui, sem cadastro nenhum.")
+                BuiltinBody("Como pegar o link: no app do Spotify, abra sua playlist, toque nos três pontinhos, depois em Compartilhar e em Copiar link. Volte aqui e cole:")
+                BuiltinTextField(linkInput, { linkInput = it }, "Cole o link da playlist aqui")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BuiltinButton("Salvar e tocar", accent = true, enabled = linkInput.isNotBlank(), onClick = {
+                        val id = SpotifyPlaylistLink.playlistId(linkInput)
+                        if (id == null) {
+                            status = "Esse link não parece ser de uma playlist do Spotify. " +
+                                "Confira se copiou o link da playlist (começa com open.spotify.com/playlist/)."
+                        } else {
+                            playlistId = id
+                            prefs.edit().putString(KEY_PLAYLIST_ID, id).apply()
+                            editing = false
+                            status = null
+                            playPlaylist()
+                        }
+                    })
+                    if (playlistId != null) {
+                        BuiltinButton("Cancelar", onClick = { editing = false })
                     }
                 }
             }
@@ -339,29 +219,10 @@ fun SpotifyRoute(nowPlaying: NowPlayingHandle, onBack: () -> Unit) {
 
 /** Capa grande; tocando, um brilho verde pulsa atrás (o vídeo/Canvas não é liberado para outros apps). */
 @Composable
-private fun CoverArt(imageUrl: String?, fallbackPng: ByteArray?, playing: Boolean) {
-    var bitmap by remember(imageUrl) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(imageUrl) {
-        bitmap = imageUrl?.let { url ->
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val c = (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 8_000
-                        readTimeout = 12_000
-                    }
-                    try {
-                        if (c.responseCode in 200..299) BitmapFactory.decodeStream(c.inputStream) else null
-                    } finally {
-                        c.disconnect()
-                    }
-                }.getOrNull()
-            }
-        }
+private fun CoverArt(artPng: ByteArray?, playing: Boolean) {
+    val bitmap = remember(artPng) {
+        artPng?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
     }
-    val fallback = remember(fallbackPng) {
-        fallbackPng?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
-    }
-    val shown = bitmap ?: fallback
     val pulse by rememberInfiniteTransition(label = "spotifyPulse").animateFloat(
         initialValue = 0.25f,
         targetValue = 0.65f,
@@ -377,9 +238,9 @@ private fun CoverArt(imageUrl: String?, fallbackPng: ByteArray?, playing: Boolea
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (shown != null) {
+        if (bitmap != null) {
             Image(
-                bitmap = shown.asImageBitmap(),
+                bitmap = bitmap.asImageBitmap(),
                 contentDescription = "Capa da música",
                 modifier = Modifier.size(132.dp).clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop,
